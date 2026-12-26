@@ -32,7 +32,7 @@ export class ReviewPage implements OnInit {
   protected readonly wish = signal('');
   protected readonly words = signal('');
   protected readonly amount = amountText;
-  protected readonly tabs: [Tab, string][] = [['cards', 'Cards'], ['ingredients', 'Ingredients'], ['checks', 'Checks'], ['photo', 'Photo']];
+  protected readonly tabs: [Tab, string][] = [['cards', 'Cards'], ['ingredients', 'Ingredients'], ['checks', 'Checks'], ['photo', 'Thumbnail']];
 
   protected readonly rows = computed(() => (this.queue() ?? []).filter((q) => this.show() === 'all' || q.state === this.show()));
   protected readonly ready = computed(() => (this.queue() ?? []).filter((q) => q.state === 'ready').length);
@@ -143,12 +143,21 @@ export class ReviewPage implements OnInit {
     });
   }
 
+  /** AI corrects all open problems in the text of the cards at once. */
+  protected fix(): Promise<void> {
+    return this.writeAgain('fix');
+  }
+
   protected change(): Promise<void> {
+    return this.writeAgain('change', { wish: this.wish() });
+  }
+
+  private writeAgain(how: 'fix' | 'change', body = {}): Promise<void> {
     return this.act(async () => {
       const id = this.detail()!.id;
       if (this.detail()!.cards.some((c) => c.changed) &&
         !(await this.confirm().ask('Write the cards again?', 'Write again', 'You edited some cards by hand. AI replaces them. The old version stays in the history of the recipe.'))) return;
-      await this.api.post(`/imports/review/${id}/change`, { wish: this.wish() });
+      await this.api.post(`/imports/review/${id}/${how}`, body);
       this.toast.show('AI writes the cards again. The recipe comes back here in about a minute.');
       await this.next([id]);
     });

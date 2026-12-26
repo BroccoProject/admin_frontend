@@ -48,7 +48,7 @@ export interface Photo {
 export interface ReviewItem {
   id: string;
   recipe: RecipeDetail;
-  problems: { key: string; check: string; text: string; solved: boolean; alias?: string }[];
+  problems: { key: string; check: string; text: string; solved: boolean; fixable: boolean; alias?: string }[];
   base: { url: string | null; site: string; title: string };
   others: { url: string; site: string; title: string; minutes: number | null }[];
   cards: { title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; done_from: string | null; changed: boolean }[];

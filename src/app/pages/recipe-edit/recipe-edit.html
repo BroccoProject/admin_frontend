@@ -117,9 +117,9 @@
           <div class="pad"><button class="btn" (click)="addStep()">Add step</button></div>
         </app-box>
 
-        <app-box title="Main photo">
+        <app-box title="Thumbnail">
           <div class="photo-row">
-            <div><span class="photo">@if (d.image_url) {<img [src]="d.image_url" alt="Main photo" />}</span></div>
+            <div><span class="photo">@if (d.image_url) {<img [src]="d.image_url" alt="Thumbnail" />}</span></div>
             <div>
               <div class="fields">
                 <div><label for="credit">Photo by</label><input id="credit" [ngModel]="d.image_credit" (ngModelChange)="setText('image_credit', $event)" /></div>

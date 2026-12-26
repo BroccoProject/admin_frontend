@@ -48,6 +48,7 @@
       @for (p of open(); track p.key) {
         <div class="alert warn">
           <app-status kind="warn">{{ p.text }}</app-status>
+          @if (p.fixable) { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
           <button class="btn" (click)="solve(p.key)" [disabled]="busy()">{{ p.alias ? 'Yes, it is the same' : 'It is fine' }}</button>
         </div>
       }
@@ -55,12 +56,12 @@
         <div class="alert warn">
           <app-status kind="warn">{{ c.problem }}</app-status>
           @if (c.key === 'confirmed') { <button class="btn" (click)="tab.set('ingredients')">Look at them</button> }
-          @else if (c.key === 'photo') { <button class="btn" (click)="tab.set('photo')">Choose a photo</button> }
+          @else if (c.key === 'photo') { <button class="btn" (click)="tab.set('photo')">Choose a thumbnail</button> }
           @else { <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a> }
         </div>
       }
       <div class="top">
-        <span class="photo">@if (d.recipe.data.image_url) {<img [src]="d.recipe.data.image_url" alt="Main photo" />}</span>
+        <span class="photo">@if (d.recipe.data.image_url) {<img [src]="d.recipe.data.image_url" alt="Thumbnail" />}</span>
         <dl class="kv three">
           <div><dt>Protein</dt><dd>{{ d.recipe.calculated.protein_g === null ? '-' : d.recipe.calculated.protein_g + ' g' }}</dd></div>
           <div><dt>Energy</dt><dd>{{ d.recipe.calculated.kcal === null ? '-' : d.recipe.calculated.kcal + ' kcal' }}</dd></div>
@@ -120,7 +121,7 @@
               @for (c of d.checks; track c.text) {
                 <tr><td>{{ c.text }}@if (c.problem) { <small>{{ c.problem }}</small> }</td><td>{{ c.by }}</td><td class="nowrap">@if (c.ok) { <app-status kind="ok">Passed</app-status> } @else { <app-status kind="warn">Problem</app-status> }</td></tr>
               }
-              <tr><td>The photo shows this dish</td><td>You</td><td><app-status kind="wait">Yours to check</app-status></td></tr>
+              <tr><td>The thumbnail shows this dish</td><td>You</td><td><app-status kind="wait">Yours to check</app-status></td></tr>
             </tbody>
           </table></div>
         }
@@ -133,7 +134,7 @@
               </figure>
             }
           </div>
-          <p class="pad hint" style="padding-top: 0">Code only searches by name, so a wrong photo can come up. Check it yourself.</p>
+          <p class="pad hint" style="padding-top: 0">Only photos from Wikimedia Commons that are the uploader's own or have a checked licence.</p>
           <form class="row" (ngSubmit)="findPhotos()">
             <input name="words" [ngModel]="words()" (ngModelChange)="words.set($event)" aria-label="Words to search photos with" /><button class="btn" [disabled]="busy() || words().trim().length < 2">Search again</button>
             <label class="btn upload">Upload your own<input #file type="file" accept="image/*" (change)="upload(file)" /></label>
