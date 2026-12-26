@@ -1,0 +1,37 @@
+<app-page-head title="Techniques">
+  <button class="btn" (click)="addStartingList()">Add starting list</button><button class="btn primary" (click)="edit(null)">Add technique</button>
+</app-page-head>
+<app-box title="Techniques" [count]="all().length" [flush]="true" sub="Written once and used in every recipe.">
+  <div class="tools"><app-search label="Find techniques" [(value)]="search" /></div>
+  <div class="scroll"><table class="table">
+    <thead><tr><th appSort="name" [by]="sorting">Name</th><th appSort="skill" [by]="sorting">Skill</th><th>How to</th><th class="num">Videos</th><th appSort="recipes" [by]="sorting" class="num">Recipes</th></tr></thead>
+    <tbody>
+      @for (item of found(); track item.id) {
+        <tr>
+          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td><td class="nowrap">{{ lists.name(item.skill) }}</td><td>{{ item.how_to }}</td>
+          <td class="num">{{ item.videos.length }}</td><td class="num">{{ item.recipes }}</td>
+        </tr>
+      }
+    </tbody>
+  </table></div>
+  @if (!found().length) { <p class="empty">Nothing found</p> }
+</app-box>
+<dialog #dialog aria-labelledby="edit-title" style="width: min(680px, calc(100vw - 32px))">
+  <h2 id="edit-title">{{ draft().id ? 'Edit technique' : 'Add technique' }}</h2>
+  <div class="fields">
+    <div><label for="name">Name</label><input id="name" maxlength="80" [ngModel]="draft().name" (ngModelChange)="set({ name: $event })" /></div>
+    <div><label for="skill">Skill</label><select id="skill" [ngModel]="draft().skill" (ngModelChange)="set({ skill: $event })">@for (s of lists.all().skills; track s.key) { <option [value]="s.key">{{ s.name }}</option> }</select></div>
+    <div style="grid-column: 1 / -1"><label for="how">How to</label><textarea id="how" rows="3" [ngModel]="draft().how_to" (ngModelChange)="set({ how_to: $event })"></textarea></div>
+    <div><label for="done">Done when</label><textarea id="done" rows="2" [ngModel]="draft().done_when" (ngModelChange)="set({ done_when: $event || null })"></textarea></div>
+    <div><label for="mistake">Common mistake</label><textarea id="mistake" rows="2" [ngModel]="draft().common_mistake" (ngModelChange)="set({ common_mistake: $event || null })"></textarea></div>
+    <div style="grid-column: 1 / -1"><label for="words">Words in a recipe that mean this</label><p class="hint">Separated by commas. Code uses them to link steps to this technique.</p>
+      <textarea id="words" rows="1" [ngModel]="draft().words.join(', ')" (change)="setWords($any($event.target).value)"></textarea></div>
+  </div>
+  <span class="label" style="margin-top: 12px">Videos</span>
+  <app-videos [videos]="draft().videos" (videosChange)="set({ videos: $event })" />
+  <div class="actions">
+    @if (draft().id && auth.isAdmin()) { <button type="button" class="link" style="margin-right: auto" (click)="remove()">Delete</button> }
+    <button type="button" class="btn" (click)="dialog.close()">Cancel</button><button class="btn primary" [disabled]="!draft().name.trim() || !draft().how_to.trim()" (click)="save()">Save</button>
+  </div>
+</dialog>
+<app-confirm />

@@ -1,53 +1,33 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { errorText } from '../../services/api';
 import { AuthService } from '../../services/auth.service';
+import { UI } from '../../ui/ui';
 
-@Component({
-  selector: 'app-login',
-  standalone: true,
-  imports: [FormsModule],
-  templateUrl: './login.html',
-  styleUrl: './login.scss',
-})
+@Component({ selector: 'app-login', imports: [FormsModule, RouterLink, UI], templateUrl: './login.html' })
 export class LoginPage implements OnInit {
-  private readonly authService = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  email = signal('');
-  password = signal('');
-  loading = signal(false);
-  error = signal<string | null>(null);
-  showPassword = signal(false);
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly loading = signal(false);
+  protected readonly error = signal('');
 
-  async ngOnInit() {
-    const user = await this.authService.loadUser();
-    if (user) {
-      this.router.navigate(['/dashboard']);
-    }
+  ngOnInit(): void {
+    if (this.auth.currentUser()) this.router.navigate(['/']);
   }
 
-  loginWithGoogle() {
-    this.authService.loginWithGoogle();
-  }
-
-  loginWithGithub() {
-    this.authService.loginWithGithub();
-  }
-
-  async loginWithEmail() {
+  protected async signIn(): Promise<void> {
     this.loading.set(true);
-    this.error.set(null);
+    this.error.set('');
     try {
-      await this.authService.loginWithCredentials(this.email(), this.password());
-    } catch (err: any) {
-      this.error.set(err?.error?.detail || 'Invalid email or password');
+      await this.auth.signIn(this.email(), this.password());
+    } catch (error) {
+      this.error.set(errorText(error) || 'Signing in failed');
     } finally {
       this.loading.set(false);
     }
-  }
-
-  goToRegister() {
-    this.router.navigate(['/register']);
   }
 }

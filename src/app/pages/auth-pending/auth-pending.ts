@@ -1,42 +1,21 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Api } from '../../services/api';
 import { AuthService } from '../../services/auth.service';
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
 
-@Component({
-  selector: 'app-auth-pending',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './auth-pending.html',
-  styleUrl: '../login/login.scss',
-})
+@Component({ selector: 'app-auth-pending', templateUrl: './auth-pending.html' })
 export class AuthPendingPage {
-  protected readonly authService = inject(AuthService);
-  private readonly http = inject(HttpClient);
-  
-  readonly status = computed(() => this.authService.currentUser()?.access_status ?? 'not_registered');
+  protected readonly auth = inject(AuthService);
+  private readonly api = inject(Api);
+  protected readonly status = computed(() => this.auth.currentUser()?.access_status ?? 'not_registered');
+  protected readonly busy = signal(false);
 
-  isRequesting = false;
-
-  async requestAccess() {
-    const user = this.authService.currentUser();
-    if (!user) return;
-    
-    this.isRequesting = true;
+  protected async request(): Promise<void> {
+    this.busy.set(true);
     try {
-      await firstValueFrom(
-        this.http.post(`${environment.apiUrl}/access-requests`, {
-          email: user.email,
-          message: 'Please grant me access to the admin panel.'
-        }, { withCredentials: true })
-      );
-      await this.authService.loadUser();
-    } catch (error) {
-      console.error('Failed to request access', error);
+      await this.api.post('/access-requests', { email: this.auth.currentUser()?.email, message: '' });
+      await this.auth.loadUser();
     } finally {
-      this.isRequesting = false;
+      this.busy.set(false);
     }
   }
 }

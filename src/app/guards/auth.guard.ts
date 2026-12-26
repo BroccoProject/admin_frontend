@@ -19,8 +19,8 @@ export const authGuard: CanActivateFn = async (_route, _state) => {
     return router.createUrlTree(['/login']);
   }
 
-  // Redirect users awaiting approval to the pending page
-  if (user.access_status === 'pending') {
+  // People without a role yet can only ask for access.
+  if (user.role === 'viewer') {
     return router.createUrlTree(['/auth/pending']);
   }
 
