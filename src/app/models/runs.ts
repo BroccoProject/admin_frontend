@@ -45,11 +45,27 @@ export interface Photo {
   license: string;
 }
 
+/** An ingredient that a person has to confirm, once for all waiting recipes. With an alias it is a question: is this the same food? */
+export interface NewIngredient {
+  id: string;
+  name: string;
+  matched_to: string | null;
+  kcal: number | null;
+  protein_g: number | null;
+  allergens: string[];
+  quotes: string[];
+  recipes: string[];
+  alias: string | null;
+  key: string | null;
+  item: string;
+  recipe_id: string;
+}
+
 export interface ReviewItem {
   id: string;
   recipe: RecipeDetail;
   problems: { key: string; check: string; text: string; solved: boolean; fixable: boolean; alias?: string }[];
-  base: { url: string | null; site: string; title: string };
+  base: { url: string | null; site: string; title: string; kcal?: number | null; protein?: number | null };
   others: { url: string; site: string; title: string; minutes: number | null }[];
   cards: { title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; done_from: string | null; changed: boolean }[];
   ingredients: {

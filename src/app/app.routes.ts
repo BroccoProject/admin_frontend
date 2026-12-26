@@ -17,6 +17,7 @@ export const routes: Routes = [
       { path: 'dashboard', title: 'Dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage) },
       { path: 'add', title: 'Add recipes', loadComponent: () => import('./pages/add/add').then((m) => m.AddPage) },
       { path: 'review', title: 'Review', loadComponent: () => import('./pages/review/review').then((m) => m.ReviewPage) },
+      { path: 'review/quick', title: 'Quick check', data: { quick: true }, loadComponent: () => import('./pages/review/review').then((m) => m.ReviewPage) },
       { path: 'recipes', title: 'All recipes', loadComponent: () => import('./pages/recipes/recipes').then((m) => m.RecipesPage) },
       {
         path: 'recipes/:id', title: 'Recipe', canDeactivate: [(page: RecipeEditPage) => page.canLeave()],

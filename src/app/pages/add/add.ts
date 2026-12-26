@@ -8,8 +8,9 @@ import { AuthService } from '../../services/auth.service';
 import { Lists } from '../../services/panel';
 import { StateBadge, STATES } from '../../ui/state';
 import { UI } from '../../ui/ui';
+import { FromSites } from './from-sites';
 
-@Component({ selector: 'app-add', imports: [DatePipe, FormsModule, RouterLink, UI, StateBadge], templateUrl: './add.html', styleUrl: './add.scss' })
+@Component({ selector: 'app-add', imports: [DatePipe, FormsModule, RouterLink, UI, StateBadge, FromSites], templateUrl: './add.html', styleUrl: './add.scss' })
 export class AddPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
@@ -23,6 +24,7 @@ export class AddPage {
   /** Dish names that a roadmap is missing, one per line. */
   readonly names = input<string>();
 
+  protected readonly from = signal<'names' | 'sites'>('names');
   protected readonly text = signal('');
   protected readonly wanted = signal('');
   protected readonly busy = signal(false);
@@ -103,7 +105,7 @@ export class AddPage {
     this.open(id);
   }
 
-  private open(id: string): void {
+  protected open(id: string): void {
     this.chosen.set(null);
     this.router.navigate(['/add'], { queryParams: { run: id } });
   }

@@ -36,7 +36,7 @@
       </select>
       <label for="day">Recipes per day</label>
       <input id="day" type="number" min="1" max="500" [ngModel]="s.recipes_per_day" (change)="save({ recipes_per_day: number($event) })" />
-      <label for="site">Warn when one site has more recipes than</label>
+      <label for="site">Most recipes from one website</label>
       <input id="site" type="number" min="1" max="1000" [ngModel]="s.recipes_per_site" (change)="save({ recipes_per_site: number($event) })" />
       <label for="target">Recipes wanted for each option</label>
       <input id="target" type="number" min="1" max="1000" [ngModel]="s.target_per_option" (change)="save({ target_per_option: number($event) })" />

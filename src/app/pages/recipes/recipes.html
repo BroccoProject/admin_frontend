@@ -1,5 +1,11 @@
 <app-page-head title="All recipes"><button class="btn" (click)="newRecipe()">Write one yourself</button><a class="btn primary" routerLink="/add">Add recipes</a></app-page-head>
 <app-box title="Recipes" [count]="total()" [flush]="true">
+  @if (auth.isAdmin()) {
+    <ng-container actions>
+      @if (chosen().size) { <span class="hint">{{ chosen().size }} selected</span><button class="link" (click)="chosen.set(empty)">Clear</button> }
+      <button class="btn" [disabled]="!chosen().size || deleting()" (click)="deleteChosen()">Delete</button>
+    </ng-container>
+  }
   <div class="tools">
     <app-search label="Find recipes" [value]="filters.search()" (valueChange)="filter('search', $event)" />
     <div class="actions">
@@ -16,13 +22,15 @@
   </div>
   <div class="scroll"><table class="table">
     <thead><tr>
+      @if (auth.isAdmin()) { <th class="tick"><input type="checkbox" [checked]="all()" [indeterminate]="some()" [disabled]="!rows()?.length" (change)="chooseAll()" aria-label="Select all on this page" /></th> }
       <th appSort="title" [by]="sorting">Name</th><th appSort="duration_minutes" [by]="sorting" class="num">Time</th>
       <th appSort="protein_g" [by]="sorting" class="num">Protein</th><th appSort="kcal" [by]="sorting" class="num">Energy</th>
       <th>Options</th><th class="num">Roadmaps</th><th>Status</th>
     </tr></thead>
     <tbody>
       @for (row of rows(); track row.id) {
-        <tr class="open" [routerLink]="['/recipes', row.id]">
+        <tr class="open" [class.current]="chosen().has(row.id)" [routerLink]="['/recipes', row.id]">
+          @if (auth.isAdmin()) { <td class="tick" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="chosen().has(row.id)" (change)="choose(row)" [attr.aria-label]="'Select ' + row.title" /></td> }
           <td><span class="dish"><span class="photo">@if (row.image_url) {<img [src]="row.image_url" alt="" loading="lazy" />}</span><a class="link" [routerLink]="['/recipes', row.id]">{{ row.title }}</a></span></td>
           <td class="num">{{ row.duration_minutes ? row.duration_minutes + ' min' : '-' }}</td>
           <td class="num">{{ row.protein_g === null ? '-' : row.protein_g + ' g' }}</td>
@@ -53,3 +61,4 @@
     <div class="actions"><button type="button" class="btn" (click)="dialog.close()">Cancel</button><button class="btn primary" [disabled]="!title().trim()">Create draft</button></div>
   </form>
 </dialog>
+<app-confirm />

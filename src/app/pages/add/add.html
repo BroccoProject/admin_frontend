@@ -3,11 +3,15 @@
   @if (!s.worker) { <div class="alert error" style="margin: 0 0 12px"><app-status kind="error">The worker is not running, so nothing is added. Start the panel with 'uv run scripts/dev.py'.</app-status></div> }
   @else if (s.note) { <div class="alert warn" style="margin: 0 0 12px"><app-status kind="warn">{{ s.note }}</app-status></div> }
 }
+<div class="segments how" role="group" aria-label="How to find dishes">
+  <button [class.on]="from() === 'names'" [attr.aria-pressed]="from() === 'names'" (click)="from.set('names')">Dish names or links</button><button [class.on]="from() === 'sites'" [attr.aria-pressed]="from() === 'sites'" (click)="from.set('sites')">Dishes from websites</button>
+</div>
+@if (from() === 'sites') { <app-from-sites (started)="open($event)" /> } @else {
 <app-box title="New run">
   <div class="new">
     <div>
       <label for="lines">Dish names or links</label>
-      <p class="hint" id="lines-hint">One per line, up to 40. Every dish must be on at least 3 sites, links too.</p>
+      <p class="hint" id="lines-hint">One per line, up to 40. Every dish must be on at least 3 websites. Your saved websites are searched first.</p>
       <textarea id="lines" aria-describedby="lines-hint" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
     </div>
     <div>
@@ -32,6 +36,7 @@
     <button class="btn primary" (click)="start()" [disabled]="!lines().length || lines().length > 40">Start run</button>
   </div>
 </app-box>
+}
 
 @if (detail(); as run) {
   <div class="two">

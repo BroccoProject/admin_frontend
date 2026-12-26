@@ -1,0 +1,65 @@
+<div class="two sites">
+  <app-box title="Websites" [count]="list()?.sites?.length ?? null" [flush]="true" sub="The panel reads their page lists. Untick a site to not use its recipes.">
+    @if (without().length) { <button actions class="link" (click)="all()">Use all</button> }
+    <div class="scroll limit"><table class="table">
+      <thead><tr><th class="tick"></th><th>Website</th><th class="num">Dishes</th><th class="num">Recipes</th><th></th></tr></thead>
+      <tbody>
+        @for (s of list()?.sites ?? []; track s.name) {
+          <tr [class.dim]="s.status === 'unusable' || without().includes(s.name)">
+            <td class="tick">@if (s.status === 'ready') { <input type="checkbox" [checked]="!without().includes(s.name)" (change)="use(s.name)" [attr.aria-label]="'Use ' + s.name" /> }</td>
+            <td><a class="link" target="_blank" rel="noopener noreferrer" [href]="'https://' + s.name">{{ s.name }}</a>
+              @if (s.status === 'waiting') { <app-status kind="run">Reading</app-status> }
+              @if (s.message) { <small>{{ s.message }}</small> }</td>
+            <td class="num">{{ s.status === 'ready' ? s.pages : '-' }}</td>
+            <td class="num">{{ s.recipes }} of {{ list()!.per_site }}</td>
+            <td class="nowrap end">
+              @if (s.status === 'ready') { <button class="link" (click)="only(s.name)">Only this</button> }
+              @if (s.status === 'unusable') { <button class="link" (click)="again(s.name)">Try again</button> }
+              <button class="icon-btn" (click)="remove(s.name)" [attr.aria-label]="'Remove ' + s.name" title="Remove"><app-icon name="close" /></button>
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="5">Add the first website below.</td></tr> }
+      </tbody>
+    </table></div>
+    <form class="row pad line" (ngSubmit)="add()">
+      <input name="site" [(ngModel)]="site" maxlength="300" placeholder="Website name or link" aria-label="Website name or link" /><button class="btn" [disabled]="site.trim().length < 2">Add website</button>
+    </form>
+  </app-box>
+
+  <app-box title="Dishes" [count]="picked().length" [flush]="true" sub="Only dishes that at least 3 websites have and you don't. The mix fills your emptiest options first.">
+    <ng-container actions>
+      <label for="count" class="inline">How many</label>
+      <input id="count" type="number" min="1" max="40" class="small" [ngModel]="count()" (ngModelChange)="count.set($event)" (change)="find()" />
+      <button class="btn primary" (click)="start()" [disabled]="busy() || !picked().length || picked().length > 40">Start with {{ picked().length }}</button>
+    </ng-container>
+    @if (list(); as l) {
+      @if (reading()) { <div class="alert"><app-status kind="run">{{ l.to_look_at ? 'Looking at one page of each dish: ' + l.looked_at + ' of ' + l.to_look_at + '. The mix gets better until this is done.' : 'Reading the page lists. This takes about a minute.' }}</app-status></div> }
+    }
+    @if (found(); as f) {
+      <ul class="gaps" aria-label="Recipes for each option after this run">
+        @for (g of gaps(); track g.key) { <li [class.full]="g.total >= f.target"><span>{{ lists.name(g.key) }}</span><b>{{ g.total }} of {{ f.target }}</b>@if (g.added) { <small>+{{ g.added }}</small> }</li> }
+      </ul>
+      <p class="hint pad flat">This is a guess from one page of each dish. AI adds Date night, Friends over and Comfort food when it makes the recipe.</p>
+      <div class="tools">
+        <div class="segments" role="group" aria-label="Show">
+          <button [class.on]="view() === 'picked'" [attr.aria-pressed]="view() === 'picked'" (click)="view.set('picked')">Suggested</button><button [class.on]="view() === 'all'" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')">All ({{ f.found }})</button>
+        </div>
+        <app-search label="Find a dish" [(value)]="search" />
+      </div>
+      <div class="scroll limit"><table class="table">
+        <thead><tr><th class="tick"></th><th>Dish</th><th class="num">Websites</th><th class="num">Time</th><th class="num">Protein</th><th>Options</th></tr></thead>
+        <tbody>
+          @for (d of rows(); track d.name) {
+            <tr class="open" (click)="toggle(d)">
+              <td class="tick" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="picked().includes(d.name)" (change)="toggle(d)" [attr.aria-label]="'Add ' + d.name" /></td>
+              <td class="nowrap">{{ d.name }}</td><td class="num">{{ d.sites }}</td><td class="num">{{ d.minutes ? d.minutes + ' min' : '-' }}</td>
+              <td class="num">{{ d.protein === null ? '-' : d.protein + ' g' }}</td><td class="long"><small>{{ lists.join(d.options, '-') }}</small></td>
+            </tr>
+          } @empty { <tr><td colspan="6">{{ reading() ? 'No dishes yet.' : 'No new dishes. Add another website.' }}</td></tr> }
+        </tbody>
+      </table></div>
+      @if (view() === 'all' && f.found > f.dishes.length) { <p class="hint pad">These are the {{ f.dishes.length }} most common ones.</p> }
+    }
+  </app-box>
+</div>
+<app-confirm />

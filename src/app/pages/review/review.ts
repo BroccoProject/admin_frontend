@@ -1,8 +1,9 @@
-import { Component, computed, DestroyRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { amountText, RecipeDetail } from '../../models/recipe';
-import { QueueItem, ReviewItem } from '../../models/runs';
+import { NewIngredient, QueueItem, ReviewItem } from '../../models/runs';
 import { Api } from '../../services/api';
 import { Lists } from '../../services/panel';
 import { ToastService } from '../../services/toast.service';
@@ -12,7 +13,9 @@ import { PanelSettings } from '../connections/connections';
 
 type Tab = 'cards' | 'ingredients' | 'checks' | 'photo';
 
-@Component({ selector: 'app-review', imports: [FormsModule, RouterLink, UI, StateBadge], templateUrl: './review.html', styleUrl: './review.scss' })
+@Component({ selector: 'app-review', imports: [DecimalPipe, NgTemplateOutlet, FormsModule, RouterLink, UI, StateBadge], templateUrl: './review.html', styleUrl: './review.scss',
+  host: { '(document:keydown)': 'key($event)' },
+})
 export class ReviewPage implements OnInit {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
@@ -20,6 +23,10 @@ export class ReviewPage implements OnInit {
   private readonly confirm = viewChild.required(Confirm);
 
   readonly item = input<string>();
+  readonly startTab = input<Tab>(undefined, { alias: 'tab' });
+  /** Quick check: first all new ingredients in one list, then one recipe per screen, with keys. */
+  readonly quick = input(false);
+  private readonly page = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly queue = signal<QueueItem[] | null>(null);
   protected readonly show = signal<'all' | 'ready' | 'check'>('all');
@@ -32,12 +39,17 @@ export class ReviewPage implements OnInit {
   protected readonly wish = signal('');
   protected readonly words = signal('');
   protected readonly amount = amountText;
+  protected readonly news = signal<NewIngredient[]>([]);
+  protected readonly part = signal<'ingredients' | 'recipes'>('recipes');
+  /** Recipes that somebody wants to decide later. */
+  private readonly later = new Set<string>();
   protected readonly tabs: [Tab, string][] = [['cards', 'Cards'], ['ingredients', 'Ingredients'], ['checks', 'Checks'], ['photo', 'Thumbnail']];
 
   protected readonly rows = computed(() => (this.queue() ?? []).filter((q) => this.show() === 'all' || q.state === this.show()));
   protected readonly ready = computed(() => (this.queue() ?? []).filter((q) => q.state === 'ready').length);
   protected readonly open = computed(() => this.detail()?.problems.filter((p) => !p.solved) ?? []);
   protected readonly failed = computed(() => this.detail()?.recipe.checks.filter((c) => !c.ok) ?? []);
+  protected readonly blocked = computed(() => !!this.open().length || !!this.failed().length);
   protected readonly unconfirmed = computed(() => this.detail()?.ingredients.filter((i) => !i.confirmed) ?? []);
   protected readonly ids = computed(() => this.unconfirmed().map((i) => i.id));
 
@@ -50,8 +62,13 @@ export class ReviewPage implements OnInit {
     this.lists.load();
     const [settings] = await Promise.all([this.api.get<PanelSettings>('/settings'), this.load()]);
     this.batch.set(settings.batch_publishing);
+    if (this.quick()) {
+      this.news.set(await this.api.get<NewIngredient[]>('/imports/review/ingredients'));
+      if (this.news().length) this.part.set('ingredients');
+    }
     const first = this.queue()!.find((q) => q.id === this.item()) ?? this.queue()![0];
     if (first) await this.choose(first.id);
+    if (this.startTab()) this.tab.set(this.startTab()!);
   }
 
   private async load(): Promise<void> {
@@ -132,6 +149,50 @@ export class ReviewPage implements OnInit {
       this.toast.show(published === 1 ? 'Published' : `Published ${published} recipes`);
       await this.next(ids);
     });
+  }
+
+  /** Confirms one row of the list. The next button gets the focus, so Enter is enough for the whole list. */
+  protected confirmNew(row: NewIngredient): Promise<void> {
+    return this.act(async () => {
+      await (row.key ? this.api.post(`/imports/review/${row.item}/solve`, { key: row.key }) : this.api.post('/ingredients/confirm', { ids: [row.id] }));
+      const place = this.news().indexOf(row);
+      this.news.update((rows) => rows.filter((r) => r !== row));
+      if (!this.news().length) {
+        this.part.set('recipes');
+        this.toast.show('All ingredients are confirmed');
+      }
+      const id = this.detail()?.id;
+      await this.load();
+      if (id && this.queue()!.some((q) => q.id === id)) this.set(await this.api.get(`/imports/review/${id}`));
+      setTimeout(() => {
+        const buttons = this.page.nativeElement.querySelectorAll<HTMLElement>('.news button');
+        buttons[Math.min(place, buttons.length - 1)]?.focus();
+      });
+    });
+  }
+
+  /** Leaves the recipe as it is and shows another one. Recipes that were left come back at the end. */
+  protected decideLater(): Promise<void> {
+    return this.act(async () => {
+      const id = this.detail()!.id;
+      this.later.add(id);
+      const others = this.queue()!.filter((q) => q.id !== id);
+      if (others.every((q) => this.later.has(q.id))) this.later.clear();
+      const next = others.find((q) => !this.later.has(q.id));
+      if (next) await this.choose(next.id);
+    });
+  }
+
+  protected key(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    if (!this.quick() || this.part() !== 'recipes' || !this.detail() || event.ctrlKey || event.altKey || event.metaKey || event.repeat ||
+      target.closest?.('input, textarea, select, dialog')) return;
+    const key = event.key.toLowerCase();
+    if (key === 'p' && !this.blocked()) this.publish([this.detail()!.id]);
+    else if (key === 's') this.discard();
+    else if (key === 'n') this.decideLater();
+    else return;
+    event.preventDefault();
   }
 
   protected discard(): Promise<void> {

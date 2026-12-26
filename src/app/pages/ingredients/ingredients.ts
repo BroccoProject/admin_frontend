@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Ingredient } from '../../models/recipe';
 import { Api } from '../../services/api';
@@ -34,6 +34,9 @@ export class IngredientsPage implements OnInit {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly confirmation = viewChild.required(Confirm);
 
+  /** From the address: ?name= shows one ingredient. */
+  readonly name = input<string>();
+
   protected readonly all = signal<Ingredient[]>([]);
   protected readonly search = signal('');
   protected readonly open = signal(false);
@@ -54,6 +57,10 @@ export class IngredientsPage implements OnInit {
   protected readonly draft = signal<Draft>(EMPTY);
   protected readonly foods = signal<Food[]>([]);
   protected readonly foodSearch = signal('');
+
+  constructor() {
+    effect(() => this.search.set(this.name() ?? ''));
+  }
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.load(), this.lists.load()]);
