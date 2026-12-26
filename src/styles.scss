@@ -170,7 +170,7 @@ app-status {
 .alert {
   display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
   margin: 0 16px 10px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--hover);
-  app-status span { color: var(--text); }
+  app-status { flex: 1 1 260px; span { color: var(--text); } }
   &.warn { border-color: light-dark(#d9a900, #8a7018); background: light-dark(#fffbea, #2b2710); }
   &.error { border-color: var(--red); background: light-dark(#fff5f5, #33191c); }
   &.ok { border-color: light-dark(#8fcfa3, #2f6b3b); background: light-dark(#f2fcf3, #14291c); }
@@ -190,6 +190,7 @@ app-status {
   .box:not(.flush) & :is(th, td):last-child { padding-right: 0; }
   .num { text-align: right; white-space: nowrap; }
   .tick { width: 34px; padding-right: 0; }
+  .long { min-width: 240px; }
   small { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); }
   tr.open { cursor: pointer; &:hover { background: var(--hover); } }
   tr.current { background: var(--selected); box-shadow: inset 2px 0 0 var(--blue); }

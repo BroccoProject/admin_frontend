@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Video } from '../models/recipe';
 import { Api } from '../services/api';
@@ -26,24 +26,49 @@ import { Icon } from './icon';
         </li>
       }
     </ol>
-    <form class="row" (ngSubmit)="add()">
-      <input name="link" [(ngModel)]="link" placeholder="Paste a YouTube link" aria-label="YouTube link" /><button class="btn" [disabled]="busy() || !link()">Add video</button>
+    @if (found().length) {
+      <ul aria-label="Search results">
+        @for (video of found(); track video.youtube_id) {
+          <li>
+            <img [src]="video.thumbnail_url" alt="" loading="lazy" />
+            <div><a class="link" target="_blank" rel="noopener" [href]="'https://www.youtube.com/watch?v=' + video.youtube_id">{{ video.title }}</a><small>{{ video.channel }}</small></div>
+            <button type="button" class="btn" [disabled]="busy()" (click)="add('https://youtu.be/' + video.youtube_id)" [attr.aria-label]="'Add ' + video.title">Add</button>
+          </li>
+        }
+      </ul>
+    }
+    <form class="row" (ngSubmit)="isLink() ? add(text()) : search()">
+      <input name="text" [(ngModel)]="text" placeholder="Paste a YouTube link, or search" aria-label="YouTube link or words to search" autocomplete="off" />
+      <button class="btn" [disabled]="busy() || text().trim().length < 2">{{ isLink() || !text() ? 'Add video' : 'Search' }}</button>
     </form>`,
 })
 export class Videos {
   private readonly api = inject(Api);
   private readonly toast = inject(ToastService);
   readonly videos = model.required<Video[]>();
-  protected readonly link = signal('');
+  protected readonly text = signal('');
+  protected readonly isLink = computed(() => /youtu\.?be/i.test(this.text()));
+  protected readonly found = signal<Pick<Video, 'youtube_id' | 'title' | 'channel' | 'thumbnail_url'>[]>([]);
   protected readonly busy = signal(false);
 
-  protected async add(): Promise<void> {
+  protected async search(): Promise<void> {
     this.busy.set(true);
     try {
-      const video = await this.api.post<Video>('/videos/look-up', { url: this.link() });
+      this.found.set(await this.api.post('/videos/search', { words: this.text().trim() }));
+      if (!this.found().length) this.toast.show('No videos found');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async add(link: string): Promise<void> {
+    this.busy.set(true);
+    try {
+      const video = await this.api.post<Video>('/videos/look-up', { url: link });
       if (this.videos().some((v) => v.youtube_id === video.youtube_id)) return this.toast.show('This video is already on the list');
       this.videos.update((list) => [...list, video]);
-      this.link.set('');
+      this.found.update((list) => list.filter((v) => v.youtube_id !== video.youtube_id));
+      if (this.isLink()) this.text.set('');
     } finally {
       this.busy.set(false);
     }

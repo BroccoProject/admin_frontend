@@ -3,6 +3,7 @@
     <app-page-head [title]="d.title || 'No name'" [crumbs]="[['Dashboard', '/dashboard'], ['All recipes', '/recipes']]">
       @if (dirty()) { <app-status kind="wait">Not saved</app-status> }
       <button class="btn" (click)="openHistory()">History</button>
+      <a class="btn" [routerLink]="['/recipes', id(), 'photos']">Step photos</a>
       @if (saved.status === 'published') { <button class="btn" (click)="publish(false)">Unpublish</button> }
       @else { <button class="btn" (click)="publish(true)" [disabled]="failed() > 0 && !dirty()" [title]="failed() ? 'See the checks below' : ''">Publish</button> }
       <button class="btn primary" (click)="save()" [disabled]="!dirty() || saving()">Save</button>
@@ -17,7 +18,7 @@
         <div><dt>Options</dt><dd>{{ lists.join(saved.calculated.options) }}</dd></div>
         <div><dt>Allergens</dt><dd>{{ lists.join(saved.calculated.allergens) }}</dd></div>
         <div><dt>Main protein</dt><dd>{{ lists.name(saved.calculated.main_protein) }}</dd></div>
-        <div><dt>Roadmaps</dt><dd>@for (map of saved.roadmaps; track map.id) { {{ map.title }}@if (!$last) {, } } @empty { None }</dd></div>
+        <div><dt>Roadmaps</dt><dd>@for (map of saved.roadmaps; track map.id) { <a class="link" [routerLink]="['/roadmaps', map.id]">{{ map.title }}</a>@if (!$last) {, } } @empty { None }</dd></div>
       </dl>
     </app-box>
 

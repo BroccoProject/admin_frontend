@@ -1,0 +1,146 @@
+<app-page-head title="Review" />
+<div class="split" [class.full]="photos()">
+  <app-box title="Recipes" [count]="rows().length" [flush]="true">
+    @if (batch()) { <button actions class="btn primary" [disabled]="!selected().length || busy()" (click)="publish(selected())">Publish {{ selected().length || '' }}</button> }
+    <div class="tools">
+      <div class="segments" role="group" aria-label="Show">
+        @for (s of [['all', 'All', queue()?.length ?? 0], ['ready', 'Ready', ready()], ['check', 'Needs a check', (queue()?.length ?? 0) - ready()]]; track s[0]) {
+          <button [class.on]="show() === s[0]" [attr.aria-pressed]="show() === s[0]" (click)="show.set($any(s[0]))">{{ s[1] }} ({{ s[2] }})</button>
+        }
+      </div>
+      <div class="segments" role="group" aria-label="View">
+        <button [class.on]="!photos()" [attr.aria-pressed]="!photos()" (click)="photos.set(false)">List</button><button [class.on]="photos()" [attr.aria-pressed]="photos()" (click)="photos.set(true)">Photos</button>
+      </div>
+    </div>
+    @if (queue() && !rows().length) { <p class="empty">Nothing to review. <a class="link" routerLink="/add">Add recipes</a></p> }
+    @if (photos()) {
+      <div class="grid">
+        @for (q of rows(); track q.id) {
+          <figure>
+            <button (click)="choose(q.id)" [attr.aria-label]="'Open ' + q.title"><span class="photo">@if (q.image_url) {<img [src]="q.image_url" alt="" loading="lazy" />}</span></button>
+            <figcaption>@if (batch()) { <input type="checkbox" [disabled]="q.state !== 'ready'" [checked]="selected().includes(q.id)" (change)="select(q.id)" [attr.aria-label]="'Select ' + q.title" /> }{{ q.title }}</figcaption>
+          </figure>
+        }
+      </div>
+    } @else if (rows().length) {
+      <table class="table">
+        <thead><tr>@if (batch()) { <th class="tick"></th> }<th>Dish</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (q of rows(); track q.id) {
+            <tr class="open" [class.current]="q.id === detail()?.id" (click)="choose(q.id)">
+              @if (batch()) { <td class="tick" (click)="$event.stopPropagation()"><input type="checkbox" [disabled]="q.state !== 'ready'" [checked]="selected().includes(q.id)" (change)="select(q.id)" [attr.aria-label]="'Select ' + q.title" /></td> }
+              <td><span class="dish"><span class="photo">@if (q.image_url) {<img [src]="q.image_url" alt="" loading="lazy" />}</span><button class="link">{{ q.title }}</button></span></td>
+              <td class="nowrap">@if (q.problems) { <app-status kind="warn">{{ q.problems }} {{ q.problems === 1 ? 'problem' : 'problems' }}</app-status> } @else { <app-state state="ready" /> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-box>
+
+  @if (!photos() && detail(); as d) {
+    <app-box [title]="d.recipe.data.title" [flush]="true">
+      <ng-container actions>
+        <button class="btn" (click)="discard()" [disabled]="busy()">Discard</button>
+        <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
+        <button class="btn primary" (click)="publish([d.id])" [disabled]="busy() || !!open().length || !!failed().length">Publish and next</button>
+      </ng-container>
+      @for (p of open(); track p.key) {
+        <div class="alert warn">
+          <app-status kind="warn">{{ p.text }}</app-status>
+          <button class="btn" (click)="solve(p.key)" [disabled]="busy()">{{ p.alias ? 'Yes, it is the same' : 'It is fine' }}</button>
+        </div>
+      }
+      @for (c of failed(); track c.key) {
+        <div class="alert warn">
+          <app-status kind="warn">{{ c.problem }}</app-status>
+          @if (c.key === 'confirmed') { <button class="btn" (click)="tab.set('ingredients')">Look at them</button> }
+          @else if (c.key === 'photo') { <button class="btn" (click)="tab.set('photo')">Choose a photo</button> }
+          @else { <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a> }
+        </div>
+      }
+      <div class="top">
+        <span class="photo">@if (d.recipe.data.image_url) {<img [src]="d.recipe.data.image_url" alt="Main photo" />}</span>
+        <dl class="kv three">
+          <div><dt>Protein</dt><dd>{{ d.recipe.calculated.protein_g === null ? '-' : d.recipe.calculated.protein_g + ' g' }}</dd></div>
+          <div><dt>Energy</dt><dd>{{ d.recipe.calculated.kcal === null ? '-' : d.recipe.calculated.kcal + ' kcal' }}</dd></div>
+          <div><dt>Time and portions</dt><dd>{{ d.recipe.data.duration_minutes ?? '-' }} min, {{ d.recipe.data.servings ?? '-' }} portions</dd></div>
+          <div><dt>Base recipe</dt><dd>@if (d.base.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="d.base.url">{{ d.base.site }}</a> } @else { Pasted text }</dd></div>
+          <div><dt>Compared with</dt><dd>@for (o of d.others; track o.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="o.url">{{ o.site }}</a>@if (!$last) {, } }</dd></div>
+          <div><dt>Options</dt><dd>{{ lists.join(d.recipe.calculated.options) }}</dd></div>
+        </dl>
+      </div>
+      <div class="tabs" role="tablist">
+        @for (t of tabs; track t[0]) { <button role="tab" [class.on]="tab() === t[0]" [attr.aria-selected]="tab() === t[0]" (click)="tab.set(t[0])">{{ t[1] }}</button> }
+      </div>
+      @switch (tab()) {
+        @case ('cards') {
+          <div class="scroll"><table class="table cards">
+            <thead><tr><th>Page says</th><th>Our card</th><th>Done when</th></tr></thead>
+            <tbody>
+              @for (c of d.cards; track $index) {
+                <tr>
+                  <td>@for (quote of c.quotes; track quote) { <q>{{ quote }}</q> } @empty { <small>Written by hand</small> }</td>
+                  <td><b>{{ $index + 1 }}. {{ c.title }}</b><br />{{ c.instruction }}</td>
+                  <td>@if (c.done_when) { {{ c.done_when }}@if (c.done_from) { <small>From: {{ c.done_from }}</small> } } @else { <small>Not on the page, left empty</small> }</td>
+                </tr>
+              }
+            </tbody>
+          </table></div>
+          <form class="row" (ngSubmit)="change()">
+            <input name="wish" [ngModel]="wish()" (ngModelChange)="wish.set($event)" maxlength="1000" placeholder="Tell AI what to change in the cards" aria-label="Tell AI what to change in the cards" />
+            <button class="btn" [disabled]="busy() || wish().trim().length < 3">Write again</button>
+          </form>
+        }
+        @case ('ingredients') {
+          <div class="scroll"><table class="table">
+            <thead><tr><th>Page says</th><th>Ingredient</th><th>Matched to</th><th class="num">Amount</th><th class="num">Weight</th><th class="num">Protein</th><th>Allergens</th><th></th></tr></thead>
+            <tbody>
+              @for (i of d.ingredients; track i.id) {
+                <tr>
+                  <td>@for (quote of i.quotes; track quote) { <q>{{ quote }}</q> }</td><td>{{ i.name }}</td><td>{{ i.matched_to || 'No values yet' }}</td>
+                  <td class="num">{{ amount(i.amount, i.unit) || '-' }}</td><td class="num">{{ i.grams === null ? '-' : i.grams + ' g' }}</td>
+                  <td class="num">{{ i.protein_g === null ? '-' : i.protein_g + ' g' }}</td><td>{{ lists.join(i.allergens) }}</td>
+                  <td class="nowrap">@if (i.confirmed) { <app-status kind="ok">Confirmed</app-status> } @else { <button class="link" (click)="confirmIngredients([i.id])" [disabled]="busy()">Confirm</button> }</td>
+                </tr>
+              }
+            </tbody>
+          </table></div>
+          @if (unconfirmed().length) {
+            <div class="pad actions">
+              @if (unconfirmed().length > 1) { <button class="btn" (click)="confirmIngredients(ids())" [disabled]="busy()">Confirm these {{ unconfirmed().length }}</button> }
+              <span class="hint">You confirm each ingredient once, then it counts for all recipes. To change one, open <a class="link" routerLink="/ingredients">Ingredients</a>.</span>
+            </div>
+          }
+        }
+        @case ('checks') {
+          <div class="scroll"><table class="table">
+            <thead><tr><th>Check</th><th>Done by</th><th>Result</th></tr></thead>
+            <tbody>
+              @for (c of d.checks; track c.text) {
+                <tr><td>{{ c.text }}@if (c.problem) { <small>{{ c.problem }}</small> }</td><td>{{ c.by }}</td><td class="nowrap">@if (c.ok) { <app-status kind="ok">Passed</app-status> } @else { <app-status kind="warn">Problem</app-status> }</td></tr>
+              }
+              <tr><td>The photo shows this dish</td><td>You</td><td><app-status kind="wait">Yours to check</app-status></td></tr>
+            </tbody>
+          </table></div>
+        }
+        @case ('photo') {
+          <div class="grid" style="padding-top: 14px">
+            @for (p of d.photos; track p.url; let n = $index) {
+              <figure>
+                <button [class.on]="p.page === d.recipe.data.image_source_url" [attr.aria-pressed]="p.page === d.recipe.data.image_source_url" (click)="choosePhoto(n)" [disabled]="busy()" [attr.aria-label]="'Use ' + p.title"><span class="photo"><img [src]="p.url" alt="" loading="lazy" referrerpolicy="no-referrer" /></span></button>
+                <figcaption><small class="hint">{{ p.title }}<br />{{ p.credit }}, {{ p.license }}</small></figcaption>
+              </figure>
+            }
+          </div>
+          <p class="pad hint" style="padding-top: 0">Code only searches by name, so a wrong photo can come up. Check it yourself.</p>
+          <form class="row" (ngSubmit)="findPhotos()">
+            <input name="words" [ngModel]="words()" (ngModelChange)="words.set($event)" aria-label="Words to search photos with" /><button class="btn" [disabled]="busy() || words().trim().length < 2">Search again</button>
+            <label class="btn upload">Upload your own<input #file type="file" accept="image/*" (change)="upload(file)" /></label>
+          </form>
+        }
+      }
+    </app-box>
+  }
+</div>
+<app-confirm />

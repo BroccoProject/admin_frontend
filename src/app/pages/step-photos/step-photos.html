@@ -1,0 +1,44 @@
+@if (detail(); as d) {
+  <app-page-head title="Step photos" [crumbs]="[['Dashboard', '/dashboard'], ['All recipes', '/recipes'], [d.title, '/recipes/' + id()]]">
+    @if (waiting()) { <button class="btn" (click)="stop()">Stop {{ waiting() }} waiting</button> }
+    <button class="btn" (click)="describe()" [disabled]="describing() || !toDescribe()">{{ describing() ? 'AI is writing' : 'Describe photos with AI' }}</button>
+    <button class="btn primary" (click)="create(toCreate())" [disabled]="!d.ready || !toCreate().length">Create {{ toCreate().length || '' }} {{ toCreate().length === 1 ? 'photo' : 'photos' }}</button>
+  </app-page-head>
+  @if (!d.ready) {
+    <div class="alert">
+      <app-status kind="off">ComfyUI is not connected yet. Until then you can copy a description, make the photo in any tool and upload it here.</app-status>
+      <a class="btn" routerLink="/connections">Connect ComfyUI</a>
+    </div>
+  }
+  <app-box title="Steps" [count]="d.steps.length" [flush]="true" sub="Step photos are optional. A new photo only goes into the recipe when you use it.">
+    @for (s of d.steps; track s.id) {
+      <section [attr.aria-label]="'Step ' + s.number">
+        <div class="text"><b>{{ s.number }}. {{ s.title }}</b><p>{{ s.instruction }}</p></div>
+        <figure>
+          <span class="photo">@if (s.image_url) {<img [src]="s.image_url" [alt]="'Photo of step ' + s.number" />}</span>
+          <figcaption>
+            @if (s.image_url; as url) { <label class="tick"><input type="checkbox" [checked]="s.image_is_ai" (change)="use(s, url, !s.image_is_ai)" /> AI picture</label> } @else { <span class="hint">No photo yet</span> }
+            <label class="link upload">{{ s.image_url ? 'Change' : 'Upload' }}<input #file type="file" accept="image/*" (change)="upload(s, file)" [attr.aria-label]="'Upload a photo for step ' + s.number" /></label>
+          </figcaption>
+        </figure>
+        <div>
+          <label [for]="'d' + s.number">What the photo shows</label>
+          <textarea [id]="'d' + s.number" rows="3" maxlength="600" [value]="s.description" #text (change)="write(s, text.value)"></textarea>
+          @if (s.outdated) { <app-status kind="warn">The step changed after this was written</app-status> }
+          <div class="actions">
+            <button class="link" (click)="copy(s)" [disabled]="!s.description">Copy</button>
+            <button class="link" (click)="create([s.id])" [disabled]="!d.ready || !s.description || s.status === 'waiting' || s.status === 'running'">{{ s.new_url || s.image_url ? 'Create again' : 'Create photo' }}</button>
+            @if (s.status !== 'idle') { <app-status [kind]="looks[s.status][0]">{{ looks[s.status][1] }}</app-status> }
+          </div>
+          @if (s.message) { <p class="hint">{{ s.message }}</p> }
+        </div>
+        @if (s.new_url; as url) {
+          <figure class="new">
+            <span class="photo"><img [src]="url" [alt]="'New photo for step ' + s.number" /></span>
+            <figcaption><button class="btn primary" (click)="use(s, url, true)">Use it</button><button class="btn" (click)="discard(s)">Discard</button></figcaption>
+          </figure>
+        }
+      </section>
+    }
+  </app-box>
+}

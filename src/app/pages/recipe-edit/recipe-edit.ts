@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, HostListener, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Ingredient, RecipeData, RecipeDetail, StepLine, Technique, UNITS } from '../../models/recipe';
 import { Api } from '../../services/api';
 import { AuthService } from '../../services/auth.service';
@@ -23,7 +23,7 @@ interface Version {
 
 @Component({
   selector: 'app-recipe-edit',
-  imports: [DatePipe, FormsModule, UI, PhoneCard, Videos],
+  imports: [DatePipe, FormsModule, RouterLink, UI, PhoneCard, Videos],
   templateUrl: './recipe-edit.html',
   styleUrl: './recipe-edit.scss',
 })

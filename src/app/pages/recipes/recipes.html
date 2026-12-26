@@ -1,4 +1,4 @@
-<app-page-head title="All recipes"><button class="btn" (click)="newRecipe()">Write one yourself</button></app-page-head>
+<app-page-head title="All recipes"><button class="btn" (click)="newRecipe()">Write one yourself</button><a class="btn primary" routerLink="/add">Add recipes</a></app-page-head>
 <app-box title="Recipes" [count]="total()" [flush]="true">
   <div class="tools">
     <app-search label="Find recipes" [value]="filters.search()" (valueChange)="filter('search', $event)" />

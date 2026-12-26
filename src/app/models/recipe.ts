@@ -85,6 +85,8 @@ export interface RecipeRow {
   image_url: string | null;
   status: 'draft' | 'published';
   duration_minutes: number | null;
+  difficulty_level: string | null;
+  main_protein: string | null;
   protein_g: number | null;
   kcal: number | null;
   options: string[];

@@ -6,7 +6,7 @@
       @for (item of connections(); track item.key) {
         <tr>
           <td class="nowrap">{{ item.name }}@if (item.chosen) { <small>Writes the text now</small> }</td>
-          <td>{{ item.used_for }}</td>
+          <td class="long">{{ item.used_for }}</td>
           <td>{{ item.cost }}</td>
           <td>
             @if (testing() === item.key) { <app-status kind="run">Testing</app-status> }
@@ -43,7 +43,7 @@
       <label for="batch">Publish several recipes at once</label>
       <input id="batch" type="checkbox" [ngModel]="s.batch_publishing" (ngModelChange)="save({ batch_publishing: $event })" />
     </fieldset>
-    <p class="hint" style="margin-top: 8px">Check the first 50 recipes one by one before you turn on publishing several at once.</p>
+    <p class="hint" style="margin-top: 8px">Check the first 50 recipes one by one before you turn on publishing several at once.@if (trust(); as t) { So far {{ t.changed }} of {{ t.published }} published recipes needed a change. }</p>
   </app-box>
 }
 <dialog #dialog aria-labelledby="connection-title" (close)="editing.set(null)">
@@ -60,6 +60,13 @@
         <div>
           <label for="secret">Key</label>
           <input id="secret" name="secret" type="password" autocomplete="off" [(ngModel)]="form.secret" [placeholder]="item.has_secret ? 'Saved. Enter a new one to replace it' : ''" />
+        </div>
+      }
+      @if (item.fields.includes('workflow')) {
+        <div style="grid-column: 1 / -1">
+          <label for="workflow">Workflow</label>
+          <p class="hint" id="workflow-hint">In ComfyUI, write {{ '{prompt}' }} into the prompt field. Then choose File, Export Workflow (API), open that file and paste all of it here.</p>
+          <textarea id="workflow" name="workflow" class="url" rows="5" aria-describedby="workflow-hint" spellcheck="false" style="field-sizing: fixed" [(ngModel)]="form.workflow" [placeholder]="item.has_workflow ? 'Saved. Paste a new one to replace it' : ''"></textarea>
         </div>
       }
       <div class="actions" style="grid-column: 1 / -1; margin: 0">

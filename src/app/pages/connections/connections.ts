@@ -17,6 +17,7 @@ interface Connection {
   base_url: string | null;
   model: string | null;
   has_secret: boolean;
+  has_workflow: boolean;
   tested_at: string | null;
   test_ok: boolean | null;
   test_message: string | null;
@@ -43,15 +44,19 @@ export class ConnectionsPage implements OnInit {
   protected readonly writers = computed(() => this.connections().filter((c) => c.makes_text));
   protected readonly testing = signal('');
   protected readonly editing = signal<Connection | null>(null);
-  protected form = { base_url: '', model: '', secret: '' };
+  protected form = { base_url: '', model: '', secret: '', workflow: '' };
 
   protected readonly number = (event: Event) => (event.target as HTMLInputElement).valueAsNumber;
 
+  protected readonly trust = signal<{ published: number; changed: number } | null>(null);
+
   async ngOnInit(): Promise<void> {
-    const [connections, settings] = await Promise.all([
+    const [connections, settings, trust] = await Promise.all([
       this.api.get<Connection[]>('/connections'),
       this.api.get<PanelSettings>('/settings'),
+      this.api.get<{ published: number; changed: number }>('/imports/trust'),
     ]);
+    this.trust.set(trust);
     this.connections.set(connections);
     this.settings.set(settings);
   }
@@ -79,15 +84,16 @@ export class ConnectionsPage implements OnInit {
   }
 
   protected open(item: Connection): void {
-    this.form = { base_url: item.base_url ?? '', model: item.model ?? '', secret: '' };
+    this.form = { base_url: item.base_url ?? '', model: item.model ?? '', secret: '', workflow: '' };
     this.editing.set(item);
     this.dialog().nativeElement.showModal();
   }
 
   protected async saveConnection(): Promise<void> {
     const item = this.editing()!;
-    const { secret, ...rest } = this.form;
-    await this.api.patch(`/connections/${item.key}`, secret ? { ...rest, secret } : rest);
+    // The server never sends back the key or the workflow, so an empty field means: keep it.
+    const { base_url, model, secret, workflow } = this.form;
+    await this.api.patch(`/connections/${item.key}`, { base_url, model, ...(secret && { secret }), ...(workflow && { workflow }) });
     this.dialog().nativeElement.close();
     await this.test(item);
   }

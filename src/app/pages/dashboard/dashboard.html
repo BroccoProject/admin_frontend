@@ -1,27 +1,49 @@
-<app-page-head title="Dashboard" [crumbs]="null"><a class="btn primary" routerLink="/recipes">All recipes</a></app-page-head>
+<app-page-head title="Dashboard" [crumbs]="null"><a class="btn" routerLink="/review">Open review</a><a class="btn primary" routerLink="/add">Add recipes</a></app-page-head>
 @if (overview(); as o) {
   <app-box title="Overview">
     <dl class="kv">
-      <div><dt>Published recipes</dt><dd><a class="link big" routerLink="/recipes" [queryParams]="{ status: 'published' }">{{ o.published }}</a></dd></div>
-      <div><dt>Drafts</dt><dd><a class="link big" routerLink="/recipes" [queryParams]="{ status: 'draft' }">{{ o.drafts }}</a></dd></div>
+      <div><dt>Ready to publish</dt><dd><a class="link big" routerLink="/review">{{ ready() }}</a></dd></div>
+      <div><dt>Needs a check</dt><dd><a class="link big" routerLink="/review">{{ queue().length - ready() }}</a></dd></div>
       <div><dt>Unconfirmed ingredients</dt><dd><a class="link big" routerLink="/ingredients">{{ o.unconfirmed }}</a></dd></div>
+      <div><dt>Published recipes</dt><dd><a class="link big" routerLink="/recipes" [queryParams]="{ status: 'published' }">{{ o.published }}</a></dd></div>
     </dl>
   </app-box>
-  <app-box title="Library coverage" [count]="coverage().length" [flush]="true" [sub]="'Target: ' + target() + ' published recipes for each option. ' + low() + ' below target.'">
-    <div class="scroll"><table class="table">
-      <thead><tr><th appSort="name" [by]="sorting">Option</th><th appSort="count" [by]="sorting" class="num">Recipes</th><th>Status</th></tr></thead>
-      <tbody>
-        @for (row of coverage(); track row.key) {
-          <tr>
-            <td><a class="link" routerLink="/recipes" [queryParams]="{ option: row.key }">{{ row.name }}</a></td>
-            <td class="num">{{ row.count }}</td>
-            <td>
-              @if (row.count < target()) { <app-status kind="warn">{{ target() - row.count }} below target</app-status> }
-              @else { <app-status kind="ok">On target</app-status> }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table></div>
-  </app-box>
+  <div class="two">
+    <app-box title="Library coverage" [count]="coverage().length" [flush]="true" [sub]="'Target: ' + target() + ' published recipes for each option. ' + low() + ' below target.'">
+      <div class="scroll"><table class="table">
+        <thead><tr><th appSort="name" [by]="sorting">Option</th><th appSort="count" [by]="sorting" class="num">Recipes</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (row of coverage(); track row.key) {
+            <tr>
+              <td><a class="link" routerLink="/recipes" [queryParams]="{ option: row.key }">{{ row.name }}</a></td>
+              <td class="num">{{ row.count }}</td>
+              <td>
+                @if (row.count < target()) { <app-status kind="warn">{{ target() - row.count }} below target</app-status> }
+                @else { <app-status kind="ok">On target</app-status> }
+              </td>
+              <td><a class="link nowrap" routerLink="/add" [queryParams]="{ option: row.key }" [attr.aria-label]="'Add dishes for ' + row.name">Add dishes</a></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    </app-box>
+    <app-box title="Recent runs" [count]="runs().length" [flush]="true">
+      @if (runs().length) {
+        <div class="scroll"><table class="table">
+          <thead><tr><th>Run</th><th>Started</th><th class="num">Ready</th><th class="num">To check</th><th class="num">Failed</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (r of runs(); track r.id) {
+              <tr>
+                <td><a class="link" routerLink="/add" [queryParams]="{ run: r.id }">{{ r.name }}</a></td><td class="nowrap">{{ r.created_at | date: 'd MMM, HH:mm' }}</td>
+                <td class="num">{{ r.counts.ready ?? 0 }}</td><td class="num">{{ r.counts.check ?? 0 }}</td><td class="num">{{ r.counts.failed ?? 0 }}</td>
+                <td class="nowrap">
+                  @if (r.paused && r.running) { <app-status kind="wait">Paused</app-status> } @else if (r.running) { <app-status kind="run">Running</app-status> } @else { <app-status kind="ok">Finished</app-status> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      } @else { <p class="empty">No runs yet</p> }
+    </app-box>
+  </div>
 }

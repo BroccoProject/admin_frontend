@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
 import type { RecipeEditPage } from './pages/recipe-edit/recipe-edit';
+import type { RoadmapEditPage } from './pages/roadmap-edit/roadmap-edit';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -14,10 +15,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', title: 'Dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage) },
+      { path: 'add', title: 'Add recipes', loadComponent: () => import('./pages/add/add').then((m) => m.AddPage) },
+      { path: 'review', title: 'Review', loadComponent: () => import('./pages/review/review').then((m) => m.ReviewPage) },
       { path: 'recipes', title: 'All recipes', loadComponent: () => import('./pages/recipes/recipes').then((m) => m.RecipesPage) },
       {
         path: 'recipes/:id', title: 'Recipe', canDeactivate: [(page: RecipeEditPage) => page.canLeave()],
         loadComponent: () => import('./pages/recipe-edit/recipe-edit').then((m) => m.RecipeEditPage),
+      },
+      { path: 'recipes/:id/photos', title: 'Step photos', loadComponent: () => import('./pages/step-photos/step-photos').then((m) => m.StepPhotosPage) },
+      { path: 'roadmaps', title: 'Roadmaps', loadComponent: () => import('./pages/roadmaps/roadmaps').then((m) => m.RoadmapsPage) },
+      {
+        path: 'roadmaps/:id', title: 'Roadmap', canDeactivate: [(page: RoadmapEditPage) => page.canLeave()],
+        loadComponent: () => import('./pages/roadmap-edit/roadmap-edit').then((m) => m.RoadmapEditPage),
       },
       { path: 'ingredients', title: 'Ingredients', loadComponent: () => import('./pages/ingredients/ingredients').then((m) => m.IngredientsPage) },
       { path: 'techniques', title: 'Techniques', loadComponent: () => import('./pages/techniques/techniques').then((m) => m.TechniquesPage) },

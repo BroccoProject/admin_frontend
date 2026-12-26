@@ -20,7 +20,7 @@ export class App {
 
   protected readonly menu = computed(() => [
     { title: '', links: [['/dashboard', 'Dashboard']] },
-    { title: 'Recipes', links: [['/recipes', 'All recipes']] },
+    { title: 'Recipes', links: [['/add', 'Add recipes'], ['/review', 'Review'], ['/recipes', 'All recipes'], ['/roadmaps', 'Roadmaps']] },
     { title: 'Reference data', links: [['/ingredients', 'Ingredients'], ['/techniques', 'Techniques']] },
     {
       title: 'Settings',

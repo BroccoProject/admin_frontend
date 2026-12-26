@@ -1,0 +1,13 @@
+.alert { margin: 0 0 16px; }
+section {
+  display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1.2fr) 200px; gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--divider); align-items: start;
+}
+.text p { color: var(--text-2); font-size: 13px; line-height: 18px; margin-top: 2px; }
+.actions { margin-top: 6px; gap: 14px; }
+figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+.tick { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+.upload { cursor: pointer; font-weight: 400; margin: 0; input { position: absolute; opacity: 0; width: 1px; height: 1px; } &:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; } }
+.new .photo { outline: 2px solid var(--blue); }
+
+@media (max-width: 1100px) { section { grid-template-columns: 200px minmax(0, 1fr); } .text { grid-column: 1 / -1; } }
+@media (max-width: 600px) { section { grid-template-columns: minmax(0, 1fr); } }

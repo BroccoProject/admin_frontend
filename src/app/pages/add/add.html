@@ -1,0 +1,95 @@
+<app-page-head title="Add recipes" />
+@if (status(); as s) {
+  @if (!s.worker) { <div class="alert error" style="margin: 0 0 12px"><app-status kind="error">The worker is not running, so nothing is added. Start the panel with 'uv run scripts/dev.py'.</app-status></div> }
+  @else if (s.note) { <div class="alert warn" style="margin: 0 0 12px"><app-status kind="warn">{{ s.note }}</app-status></div> }
+}
+<app-box title="New run">
+  <div class="new">
+    <div>
+      <label for="lines">Dish names or links</label>
+      <p class="hint" id="lines-hint">One per line, up to 40. Every dish must be on at least 3 sites, links too.</p>
+      <textarea id="lines" aria-describedby="lines-hint" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+    </div>
+    <div>
+      <label for="option">Get dish names for an option</label>
+      <p class="hint">AI only suggests names. The recipe itself always comes from a real page.</p>
+      <div class="row">
+        <select id="option" [ngModel]="wanted()" (ngModelChange)="wanted.set($event)">
+          <option value="">Any option</option>
+          @for (group of lists.all().option_groups; track group.name) {
+            <optgroup [label]="group.name">@for (o of group.options; track o.key) { <option [value]="o.key">{{ o.name }}</option> }</optgroup>
+          }
+        </select>
+        <button class="btn" (click)="suggest()" [disabled]="busy() || lines().length > 35">{{ busy() ? 'Asking' : 'Suggest 5 names' }}</button>
+      </div>
+      <span class="label gap">A site blocks reading?</span>
+      <p class="hint">Open the page yourself and paste its text. The checks stay the same.</p>
+      <button class="btn" (click)="dialog.showModal()">Paste recipe text</button>
+    </div>
+  </div>
+  <div class="actions" style="justify-content: space-between; margin-top: 12px">
+    <span class="hint">{{ lines().length }} {{ lines().length === 1 ? 'line' : 'lines' }}@if (status(); as s) {. {{ s.today }} of {{ s.per_day }} recipes used today }</span>
+    <button class="btn primary" (click)="start()" [disabled]="!lines().length || lines().length > 40">Start run</button>
+  </div>
+</app-box>
+
+@if (detail(); as run) {
+  <div class="two">
+    <app-box [title]="run.name" [count]="run.items.length" [flush]="true" [sub]="summary()">
+      <ng-container actions>
+        @if (run.running) { <button class="btn" (click)="pause()">{{ run.paused ? 'Continue' : 'Pause' }}</button> }
+        @if (run.counts.ready || run.counts.check) { <a class="btn" [class.primary]="!run.running" routerLink="/review">Go to review</a> }
+      </ng-container>
+      <div class="scroll"><table class="table">
+        <thead><tr><th>Dish</th><th>Step</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (i of run.items; track i.id) {
+            <tr class="open" [class.current]="i === item()" (click)="chosen.set(i.id)">
+              <td><button class="link" (click)="chosen.set(i.id)">{{ i.name }}</button></td><td>{{ step(i) }}</td>
+              <td class="nowrap">@if (run.paused && i.state === 'waiting') { <app-status kind="wait">Paused</app-status> } @else { <app-state [state]="i.state" /> }</td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    </app-box>
+    @if (item(); as i) {
+      <app-box [title]="i.name" [flush]="true" sub="Every step saves its result. After a crash the run continues from here.">
+        <ng-container actions>
+          @if (i.state === 'failed') { <button class="btn" (click)="again(i.id)">Try again</button> }
+          @if (i.state === 'skipped') { <button class="btn" (click)="again(i.id)">Add it anyway</button> }
+          @if (i.state === 'ready' || i.state === 'check') { <a class="btn" routerLink="/review" [queryParams]="{ item: i.id }">Review</a> }
+        </ng-container>
+        @if (i.message) { <div class="alert" [class.error]="i.state === 'failed'" [class.warn]="i.state === 'waiting'"><app-status [kind]="i.state === 'failed' ? 'error' : i.state === 'waiting' ? 'warn' : 'off'">{{ i.message }}</app-status></div> }
+        <div class="scroll"><table class="table">
+          <thead><tr><th>Step</th><th>Done by</th><th>Result</th></tr></thead>
+          <tbody>
+            @for (l of i.log; track l.key; let n = $index) {
+              <tr [class.dim]="!l.text"><td class="nowrap">{{ n + 1 }}. {{ l.name }}</td><td class="nowrap">{{ l.by }}</td><td>{{ l.text || (i.state === 'failed' || i.state === 'skipped' ? 'Not done' : '-') }}</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </app-box>
+    }
+  </div>
+}
+@if (runs().length > 1) {
+  <app-box title="Runs" [count]="runs().length" [flush]="true">
+    <div class="scroll"><table class="table">
+      <thead><tr><th>Run</th><th>Started</th><th>Result</th></tr></thead>
+      <tbody>
+        @for (r of runs(); track r.id) {
+          <tr [class.current]="r.id === detail()?.id"><td><a class="link" routerLink="/add" [queryParams]="{ run: r.id }">{{ r.name }}</a></td><td class="nowrap">{{ r.created_at | date: 'd MMM, HH:mm' }}</td><td>{{ counts(r.counts) }}</td></tr>
+        }
+      </tbody>
+    </table></div>
+  </app-box>
+}
+<dialog #dialog aria-labelledby="paste-title" style="width: min(680px, calc(100vw - 32px))">
+  <h2 id="paste-title">Paste recipe text</h2>
+  <form class="fields" (ngSubmit)="startPaste()">
+    <div><label for="p-name">Name of the dish</label><input id="p-name" name="name" required maxlength="100" [(ngModel)]="paste.name" /></div>
+    <div><label for="p-link">Link to the page</label><input id="p-link" name="link" type="url" [(ngModel)]="paste.link" placeholder="Needed to publish it" /></div>
+    <div style="grid-column: 1 / -1"><label for="p-text">Ingredients and steps</label><textarea id="p-text" name="text" rows="10" required [(ngModel)]="paste.text" style="max-height: 45dvh"></textarea></div>
+    <div class="actions" style="grid-column: 1 / -1; margin: 0"><button type="button" class="btn" (click)="dialog.close()">Cancel</button><button class="btn primary" [disabled]="!paste.name || paste.text.length < 100">Add recipe</button></div>
+  </form>
+</dialog>

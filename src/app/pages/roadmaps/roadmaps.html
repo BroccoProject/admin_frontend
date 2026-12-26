@@ -1,0 +1,44 @@
+<app-page-head title="Roadmaps"><button class="btn" (click)="create()">Make one yourself</button></app-page-head>
+<app-box title="Create roadmap with AI">
+  <form (ngSubmit)="draft(wish())">
+    <label for="wish">What should it be about?</label>
+    <p class="hint" id="wish-hint">AI only picks from recipes you published. It always creates a draft.</p>
+    <div class="row">
+      <input id="wish" name="wish" aria-describedby="wish-hint" maxlength="300" [(ngModel)]="wish" placeholder="Quick dinners for a student who can only fry eggs" autocomplete="off" />
+      <button class="btn primary" [disabled]="busy() || wish().trim().length < 3">{{ busy() ? 'Creating' : 'Create draft' }}</button>
+    </div>
+    @if (busy()) { <p style="margin-top: 8px" aria-live="polite"><app-status kind="run">AI arranges the dishes, then code checks the rules. This takes up to a minute.</app-status></p> }
+  </form>
+</app-box>
+<app-box title="Roadmaps" [count]="rows()?.length ?? 0" [flush]="true">
+  @if (sorted().length) {
+    <div class="scroll"><table class="table">
+      <thead><tr>
+        <th appSort="title" [by]="sorting">Name</th><th>Goal</th><th appSort="stages" [by]="sorting" class="num">Stages</th><th appSort="dishes" [by]="sorting" class="num">Dishes</th>
+        <th appSort="problems" [by]="sorting">Checks</th><th appSort="status" [by]="sorting">Status</th>
+      </tr></thead>
+      <tbody>
+        @for (row of sorted(); track row.id) {
+          <tr class="open" [routerLink]="['/roadmaps', row.id]">
+            <td><a class="link" [routerLink]="['/roadmaps', row.id]">{{ row.title }}</a></td><td class="long">{{ row.goal || '-' }}</td>
+            <td class="num">{{ row.stages }}</td><td class="num">{{ row.dishes }}</td>
+            <td class="nowrap">@if (row.problems) { <app-status kind="warn">{{ row.problems }} {{ row.problems === 1 ? 'problem' : 'problems' }}</app-status> } @else { <app-status kind="ok">Passed</app-status> }</td>
+            <td>@if (row.status === 'published') { <app-status kind="ok">Published</app-status> } @else { <app-status kind="off">Draft</app-status> }</td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+  } @else if (rows()) { <p class="empty">No roadmaps yet</p> }
+</app-box>
+@if (ideas().length) {
+  <app-box title="Ideas" [count]="ideas().length" [flush]="true" sub="Themes with at least 6 published dishes that are on no roadmap yet.">
+    <table class="table">
+      <thead><tr><th>Theme</th><th class="num">Free dishes</th><th></th></tr></thead>
+      <tbody>
+        @for (idea of ideas(); track idea.name) {
+          <tr><td>{{ idea.name }}</td><td class="num">{{ idea.dishes }}</td><td><button class="link" (click)="draft(idea.name)" [disabled]="busy()" [attr.aria-label]="'Create draft for ' + idea.name">Create draft</button></td></tr>
+        }
+      </tbody>
+    </table>
+  </app-box>
+}

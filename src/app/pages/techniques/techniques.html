@@ -8,7 +8,7 @@
     <tbody>
       @for (item of found(); track item.id) {
         <tr>
-          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td><td class="nowrap">{{ lists.name(item.skill) }}</td><td>{{ item.how_to }}</td>
+          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td><td class="nowrap">{{ lists.name(item.skill) }}</td><td class="long">{{ item.how_to }}</td>
           <td class="num">{{ item.videos.length }}</td><td class="num">{{ item.recipes }}</td>
         </tr>
       }
