@@ -67,7 +67,12 @@ export interface ReviewItem {
   problems: { key: string; check: string; text: string; solved: boolean; fixable: boolean; alias?: string }[];
   base: { url: string | null; site: string; title: string; kcal?: number | null; protein?: number | null };
   others: { url: string; site: string; title: string; minutes: number | null }[];
-  cards: { title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; done_from: string | null; changed: boolean }[];
+  /** The time of the page, when we had to change it because it leaves out some waiting. */
+  page_minutes: number | null;
+  cards: {
+    title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; done_from: string | null; changed: boolean;
+    ingredients: { name: string; amount: number | null; unit: string | null }[];
+  }[];
   ingredients: {
     id: string; name: string; confirmed: boolean; matched_to: string | null; allergens: string[]; amount: number | null; unit: string | null;
     quotes: string[]; grams: number | null; protein_g: number | null;

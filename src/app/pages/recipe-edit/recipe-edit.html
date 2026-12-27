@@ -96,9 +96,20 @@
               <div class="line"><label [for]="'d' + i">Done when</label><input [id]="'d' + i" [ngModel]="step.done_when" (ngModelChange)="setLine('steps', i, { done_when: $event || null })" /></div>
               <div class="line"><span class="label">Uses</span><div class="chips">
                 @for (line of d.ingredients; track line.ingredient_id) {
-                  <button type="button" [class.on]="uses(step, line.ingredient_id)" [attr.aria-pressed]="uses(step, line.ingredient_id)" (click)="toggleUse(i, line.ingredient_id)">{{ names().get(line.ingredient_id) }}</button>
+                  <button type="button" [class.on]="uses(step, line.ingredient_id)" [attr.aria-pressed]="uses(step, line.ingredient_id)" (click)="toggleUse(i, line.ingredient_id)">{{ names().get(line.ingredient_id) }}@if (i !== current() && part(step, line.ingredient_id); as text) { <small>{{ text }}</small> }</button>
                 }
               </div></div>
+              @if (i === current() && step.ingredients.length) {
+                <div class="line"><span class="label">Needs</span><div class="parts">
+                  @for (use of step.ingredients; track use.ingredient_id) {
+                    <span><input type="number" min="0" step="any" [ngModel]="use.amount" (ngModelChange)="setPart(i, use.ingredient_id, { amount: $event })" [attr.aria-label]="'Amount of ' + names().get(use.ingredient_id) + ' in this step'" />
+                      <select [ngModel]="use.unit" (ngModelChange)="setPart(i, use.ingredient_id, { unit: $event })" [attr.aria-label]="'Unit of ' + names().get(use.ingredient_id) + ' in this step'">
+                        @for (unit of units; track unit) { <option [value]="unit">{{ unit }}</option> }</select>
+                      {{ names().get(use.ingredient_id) }}</span>
+                  }
+                  <small class="hint">Leave it empty to show only the name.</small>
+                </div></div>
+              }
               <div class="line"><label [for]="'m' + i">Timer</label><div class="short">
                 <input [id]="'m' + i" type="number" min="0" step="any" [ngModel]="minutes(step)" (ngModelChange)="setMinutes(i, $event)" /> min
                 <select [ngModel]="step.technique_id" (ngModelChange)="setLine('steps', i, { technique_id: $event })" aria-label="Technique">
@@ -137,7 +148,7 @@
         @if (auth.isAdmin()) { <button class="link" (click)="remove()">Delete this recipe</button> }
       </div>
       <aside class="preview"><app-box title="Phone preview">
-        <app-phone-card [step]="step()" [index]="current()" [total]="d.steps.length" [lines]="d.ingredients" [names]="names()" [technique]="technique()" />
+        <app-phone-card [step]="step()" [index]="current()" [total]="d.steps.length" [names]="names()" [technique]="technique()" />
       </app-box></aside>
     </div>
   }

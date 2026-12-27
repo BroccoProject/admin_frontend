@@ -13,7 +13,7 @@ const DETAIL: RecipeDetail = {
     image_url: null, image_source_url: null, image_credit: null, image_license: null, source_url: null, cooked_by_us: false, videos: [],
     ingredients: [{ ingredient_id: 'egg', amount: 3, unit: 'piece', prep_note: null }, { ingredient_id: 'salt', amount: null, unit: null, prep_note: null }],
     steps: [
-      { id: 's1', title: 'Whisk', instruction: 'Whisk the eggs.', done_when: null, duration_seconds: null, technique_id: null, image_url: null, image_is_ai: false, ingredients: [{ ingredient_id: 'egg', amount: null, unit: null }] },
+      { id: 's1', title: 'Whisk', instruction: 'Whisk the eggs.', done_when: null, duration_seconds: null, technique_id: null, image_url: null, image_is_ai: false, ingredients: [{ ingredient_id: 'egg', amount: 2, unit: 'piece' }] },
       { id: 's2', title: 'Fry', instruction: 'Fry them.', done_when: null, duration_seconds: 90, technique_id: null, image_url: null, image_is_ai: false, ingredients: [] },
     ],
   },
@@ -69,7 +69,23 @@ describe('Recipe editor', () => {
 
   it('shows the step like the app does', () => {
     expect(page.querySelector('app-phone-card')?.textContent).toContain('Step 1 of 2');
-    expect(page.querySelector('app-phone-card .chips')?.textContent).toContain('3 egg');
+    expect(page.querySelector('app-phone-card .chips')?.textContent).toContain('2 egg');
+  });
+
+  it('knows how much each step needs', async () => {
+    const amounts = () => [...page.querySelectorAll<HTMLInputElement>('.parts input')].map((i) => i.value);
+    expect(amounts()).toEqual(['2']);
+    button('Remove step').click();  // Then no step has the eggs, so the next one gets all of them.
+    await fixture.whenStable();
+    button('egg').click();
+    await fixture.whenStable();
+    expect(amounts()).toEqual(['3']);
+    const field = page.querySelector<HTMLInputElement>('.parts input')!;
+    field.value = '1';
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    button('Save').click();
+    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.steps[0].ingredients).toEqual([{ ingredient_id: 'egg', amount: 1, unit: 'piece' }]);
   });
 });
 

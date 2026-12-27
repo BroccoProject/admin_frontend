@@ -10,7 +10,13 @@
 .chips {
   display: flex; flex-wrap: wrap; gap: 6px;
   button { border: 1px solid var(--field-border); border-radius: 12px; padding: 1px 10px; font-size: 13px; color: var(--text-2); }
+  small { font-weight: 400; margin-left: 5px; }
   .on { background: var(--selected); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+}
+.parts {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+  > span { display: inline-flex; gap: 6px; align-items: center; }
+  input { width: 76px; } select { width: auto; }
 }
 .side-buttons { display: flex; justify-content: flex-end; }
 .amount { width: 90px !important; }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { amountText, RecipeData, StepLine } from '../models/recipe';
+import { amountText, StepLine } from '../models/recipe';
 
 /** One step the way the app shows it. */
 @Component({
@@ -49,15 +49,11 @@ export class PhoneCard {
   readonly step = input<StepLine>();
   readonly index = input(0);
   readonly total = input(0);
-  readonly lines = input<RecipeData['ingredients']>([]);
   readonly names = input<Map<string, string>>(new Map());
   readonly technique = input<string | undefined>();
 
   protected readonly uses = computed(() =>
-    (this.step()?.ingredients ?? []).map((use) => {
-      const line = use.amount === null ? this.lines().find((l) => l.ingredient_id === use.ingredient_id) : use;
-      return { name: this.names().get(use.ingredient_id) ?? '?', amount: amountText(line?.amount ?? null, line?.unit ?? null) };
-    }));
+    (this.step()?.ingredients ?? []).map((use) => ({ name: this.names().get(use.ingredient_id) ?? '?', amount: amountText(use.amount, use.unit) })));
 
   protected readonly timer = computed(() => {
     const seconds = this.step()?.duration_seconds ?? 0;

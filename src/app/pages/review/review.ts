@@ -71,6 +71,11 @@ export class ReviewPage implements OnInit {
     if (this.startTab()) this.tab.set(this.startTab()!);
   }
 
+  /** What the app shows next to a card: "2 tbsp ketchup, 300 g turkey mince, salt". */
+  protected needs(ingredients: ReviewItem['cards'][number]['ingredients']): string {
+    return ingredients.map((i) => `${amountText(i.amount, i.unit)} ${i.name}`.trim()).join(', ');
+  }
+
   private async load(): Promise<void> {
     this.queue.set(await this.api.get<QueueItem[]>('/imports/review'));
   }

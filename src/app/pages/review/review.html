@@ -163,7 +163,10 @@
           @if (c.key === 'confirmed') { <button class="btn" (click)="quick() ? part.set('ingredients') : tab.set('ingredients')">Look at them</button> }
           @else if (c.key === 'photo' && !quick()) { <button class="btn" (click)="tab.set('photo')">Choose a thumbnail</button> }
           @else if (c.key === 'photo') { <a class="btn" routerLink="/review" [queryParams]="{ item: d.id, tab: 'photo' }">Choose a thumbnail</a> }
-          @else { <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a> }
+          @else {
+            @if (c.key === 'used') { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
+            <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
+          }
         </div>
       }
 </ng-template>
@@ -171,7 +174,7 @@
         <dl class="kv three">
           <div><dt>Protein</dt><dd>{{ d.recipe.calculated.protein_g === null ? '-' : d.recipe.calculated.protein_g + ' g' }}@if (d.base.protein != null) {&ngsp;<span class="hint">(page: {{ d.base.protein | number: '1.0-0' }} g)</span> }</dd></div>
           <div><dt>Energy</dt><dd>{{ d.recipe.calculated.kcal === null ? '-' : d.recipe.calculated.kcal + ' kcal' }}@if (d.base.kcal) {&ngsp;<span class="hint">(page: {{ d.base.kcal | number: '1.0-0' }} kcal)</span> }</dd></div>
-          <div><dt>Time and portions</dt><dd>{{ d.recipe.data.duration_minutes ?? '-' }} min, {{ d.recipe.data.servings ?? '-' }} portions</dd></div>
+          <div><dt>Time and portions</dt><dd>{{ d.recipe.data.duration_minutes ?? '-' }} min@if (d.page_minutes) {&ngsp;<span class="hint">(page: {{ d.page_minutes }} min, without the waiting)</span> }, {{ d.recipe.data.servings ?? '-' }} portions</dd></div>
           <div><dt>Base recipe</dt><dd>@if (d.base.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="d.base.url">{{ d.base.site }}</a> } @else { Pasted text }</dd></div>
           <div><dt>Compared with</dt><dd>@for (o of d.others; track o.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="o.url">{{ o.site }}</a>@if (!$last) {, } }</dd></div>
           <div><dt>Options</dt><dd>{{ lists.join(d.recipe.calculated.options) }}</dd></div>
@@ -189,7 +192,7 @@
               @for (c of d.cards; track $index) {
                 <tr>
                   <td>@for (quote of c.quotes; track quote) { <q>{{ quote }}</q> } @empty { <small>Written by hand</small> }</td>
-                  <td><b>{{ $index + 1 }}. {{ c.title }}</b><br />{{ c.instruction }}</td>
+                  <td><b>{{ $index + 1 }}. {{ c.title }}</b><br />{{ c.instruction }}@if (c.ingredients.length) { <small>Shows: {{ needs(c.ingredients) }}</small> }</td>
                   <td>@if (c.done_when) { {{ c.done_when }}@if (c.done_from) { <small>From: {{ c.done_from }}</small> } } @else { <small>Not on the page, left empty</small> }</td>
                 </tr>
               }

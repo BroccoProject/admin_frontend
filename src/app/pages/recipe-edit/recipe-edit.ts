@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, HostListener, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Ingredient, RecipeData, RecipeDetail, StepLine, Technique, UNITS } from '../../models/recipe';
+import { amountText, Ingredient, RecipeData, RecipeDetail, StepLine, Technique, UNITS } from '../../models/recipe';
 import { Api } from '../../services/api';
 import { AuthService } from '../../services/auth.service';
 import { Lists } from '../../services/panel';
@@ -124,11 +124,27 @@ export class RecipeEditPage implements OnInit {
     return step.ingredients.some((i) => i.ingredient_id === id);
   }
 
+  protected part(step: StepLine, id: string): string {
+    const use = step.ingredients.find((i) => i.ingredient_id === id);
+    return use ? amountText(use.amount, use.unit) : '';
+  }
+
+  /** The first step with an ingredient needs all of it, until somebody says something else. */
   protected toggleUse(index: number, id: string): void {
-    const step = this.data()!.steps[index];
+    const { steps, ingredients } = this.data()!;
+    const step = steps[index];
+    const taken = steps.some((s) => s.ingredients.some((i) => i.ingredient_id === id && i.amount !== null));
+    const line = taken ? undefined : ingredients.find((l) => l.ingredient_id === id);
     this.setLine('steps', index, {
-      ingredients: this.uses(step, id) ? step.ingredients.filter((i) => i.ingredient_id !== id) : [...step.ingredients, { ingredient_id: id, amount: null, unit: null }],
+      ingredients: this.uses(step, id) ? step.ingredients.filter((i) => i.ingredient_id !== id)
+        : [...step.ingredients, { ingredient_id: id, amount: line?.amount ?? null, unit: line?.amount ? line.unit : null }],
     });
+  }
+
+  protected setPart(index: number, id: string, change: Partial<StepLine['ingredients'][number]>): void {
+    const { steps, ingredients } = this.data()!;
+    const unit = ingredients.find((l) => l.ingredient_id === id)?.unit ?? 'g';
+    this.setLine('steps', index, { ingredients: steps[index].ingredients.map((i) => (i.ingredient_id === id ? { ...i, unit: i.unit ?? unit, ...change } : i)) });
   }
 
   protected addIngredient(field: HTMLInputElement): void {
