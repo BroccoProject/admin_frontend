@@ -37,8 +37,11 @@ export interface RecipeData {
   duration_minutes: number | null;
   servings: number | null;
   meal_type: string | null;
+  cuisine: string | null;
+  dish_type: string | null;
   methods: string[];
   occasions: string[];
+  /** The main skill first. */
   skills: string[];
   image_url: string | null;
   image_source_url: string | null;
@@ -118,6 +121,7 @@ export interface Technique {
   id: string;
   name: string;
   skill: string;
+  difficulty: string;
   how_to: string;
   done_when: string | null;
   common_mistake: string | null;

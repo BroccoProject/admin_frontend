@@ -46,13 +46,22 @@
               <select id="meal" [ngModel]="d.meal_type" (ngModelChange)="set('meal_type', $event)">
                 <option [ngValue]="null">Choose</option>@for (o of lists.all().meal_types; track o.key) { <option [ngValue]="o.key">{{ o.name }}</option> }
               </select></div>
+            <div><label for="dish-type">Kind of dish</label>
+              <select id="dish-type" [ngModel]="d.dish_type" (ngModelChange)="set('dish_type', $event)">
+                <option [ngValue]="null">Choose</option>@for (o of lists.all().dish_types; track o.key) { <option [ngValue]="o.key">{{ o.name }}</option> }
+              </select></div>
+            <div><label for="cuisine">Cuisine</label>
+              <select id="cuisine" [ngModel]="d.cuisine" (ngModelChange)="set('cuisine', $event)">
+                <option [ngValue]="null">Choose</option>@for (o of lists.all().cuisines; track o.key) { <option [ngValue]="o.key">{{ o.name }}</option> }
+              </select></div>
           </div>
           @for (group of [['skills', 'Skills'], ['methods', 'How it is made'], ['occasions', 'Occasions']]; track group[0]) {
             <div class="group" role="group" [attr.aria-label]="group[1]">
               <span class="label">{{ group[1] }}</span>
+              @if (group[0] === 'skills') { <p class="hint">Up to 3. The one you tick first is the main skill.</p> }
               <div class="checks">
                 @for (o of $any(lists.all())[group[0]]; track o.key) {
-                  <label><input type="checkbox" [checked]="$any(d)[group[0]].includes(o.key)" (change)="toggle($any(group[0]), o.key)" />{{ o.name }}</label>
+                  <label><input type="checkbox" [checked]="$any(d)[group[0]].includes(o.key)" [disabled]="group[0] === 'skills' && d.skills.length > 2 && !d.skills.includes(o.key)" (change)="toggle($any(group[0]), o.key)" />{{ o.name }}@if (group[0] === 'skills' && d.skills[0] === o.key) { (main) }</label>
                 }
               </div>
             </div>

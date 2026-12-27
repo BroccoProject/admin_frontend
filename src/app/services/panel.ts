@@ -12,6 +12,8 @@ export interface Taxonomy {
   occasions: Option[];
   skills: Option[];
   meal_types: Option[];
+  cuisines: Option[];
+  dish_types: Option[];
   main_proteins: Option[];
   allergens: Option[];
   food_groups: Option[];
@@ -19,7 +21,7 @@ export interface Taxonomy {
 }
 
 const EMPTY: Taxonomy = {
-  option_groups: [], methods: [], occasions: [], skills: [], meal_types: [], main_proteins: [], allergens: [], food_groups: [], difficulties: [],
+  option_groups: [], methods: [], occasions: [], skills: [], meal_types: [], cuisines: [], dish_types: [], main_proteins: [], allergens: [], food_groups: [], difficulties: [],
 };
 
 /** The lists of allowed values. The server owns them, so they are loaded once. */

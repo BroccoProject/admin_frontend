@@ -4,11 +4,11 @@
 <app-box title="Techniques" [count]="all().length" [flush]="true" sub="Written once and used in every recipe.">
   <div class="tools"><app-search label="Find techniques" [(value)]="search" /></div>
   <div class="scroll"><table class="table">
-    <thead><tr><th appSort="name" [by]="sorting">Name</th><th appSort="skill" [by]="sorting">Skill</th><th>How to</th><th class="num">Videos</th><th appSort="recipes" [by]="sorting" class="num">Recipes</th></tr></thead>
+    <thead><tr><th appSort="name" [by]="sorting">Name</th><th appSort="skill" [by]="sorting">Skill</th><th appSort="difficulty" [by]="sorting">Difficulty</th><th>How to</th><th class="num">Videos</th><th appSort="recipes" [by]="sorting" class="num">Recipes</th></tr></thead>
     <tbody>
       @for (item of found(); track item.id) {
         <tr>
-          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td><td class="nowrap">{{ lists.name(item.skill) }}</td><td class="long">{{ item.how_to }}</td>
+          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td><td class="nowrap">{{ lists.name(item.skill) }}</td><td>{{ lists.name(item.difficulty) }}</td><td class="long">{{ item.how_to }}</td>
           <td class="num">{{ item.videos.length }}</td><td class="num">{{ item.recipes }}</td>
         </tr>
       }
@@ -21,6 +21,7 @@
   <div class="fields">
     <div><label for="name">Name</label><input id="name" maxlength="80" [ngModel]="draft().name" (ngModelChange)="set({ name: $event })" /></div>
     <div><label for="skill">Skill</label><select id="skill" [ngModel]="draft().skill" (ngModelChange)="set({ skill: $event })">@for (s of lists.all().skills; track s.key) { <option [value]="s.key">{{ s.name }}</option> }</select></div>
+    <div><label for="difficulty">Difficulty</label><select id="difficulty" [ngModel]="draft().difficulty" (ngModelChange)="set({ difficulty: $event })">@for (s of lists.all().difficulties; track s.key) { <option [value]="s.key">{{ s.name }}</option> }</select></div>
     <div style="grid-column: 1 / -1"><label for="how">How to</label><textarea id="how" rows="3" [ngModel]="draft().how_to" (ngModelChange)="set({ how_to: $event })"></textarea></div>
     <div><label for="done">Done when</label><textarea id="done" rows="2" [ngModel]="draft().done_when" (ngModelChange)="set({ done_when: $event || null })"></textarea></div>
     <div><label for="mistake">Common mistake</label><textarea id="mistake" rows="2" [ngModel]="draft().common_mistake" (ngModelChange)="set({ common_mistake: $event || null })"></textarea></div>

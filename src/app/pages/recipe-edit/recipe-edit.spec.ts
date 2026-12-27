@@ -9,7 +9,7 @@ const DETAIL: RecipeDetail = {
   id: 'r1', status: 'draft', origin: 'own', updated_at: '2026-01-01T00:00:00Z', roadmaps: [], checks: [],
   calculated: { kcal: 500, protein_g: 40, carbs_g: 50, fat_g: 10, options: [], allergens: [], main_protein: 'eggs' },
   data: {
-    title: 'Omelette', description: null, difficulty_level: null, duration_minutes: 10, servings: 1, meal_type: null, methods: [], occasions: [], skills: [],
+    title: 'Omelette', description: null, difficulty_level: null, duration_minutes: 10, servings: 1, meal_type: null, cuisine: null, dish_type: null, methods: [], occasions: [], skills: [],
     image_url: null, image_source_url: null, image_credit: null, image_license: null, source_url: null, cooked_by_us: false, videos: [],
     ingredients: [{ ingredient_id: 'egg', amount: 3, unit: 'piece', prep_note: null }, { ingredient_id: 'salt', amount: null, unit: null, prep_note: null }],
     steps: [
@@ -34,7 +34,7 @@ describe('Recipe editor', () => {
     server.expectOne('/api/v1/recipes/r1').flush(DETAIL);
     server.expectOne('/api/v1/ingredients').flush([{ id: 'egg', name: 'egg', aliases: ['eggs'] }, { id: 'salt', name: 'salt', aliases: [] }]);
     server.expectOne('/api/v1/techniques').flush([]);
-    server.expectOne('/api/v1/taxonomy').flush({ option_groups: [], methods: [], occasions: [], skills: [], meal_types: [], main_proteins: [], allergens: [], food_groups: [], difficulties: [] });
+    server.expectOne('/api/v1/taxonomy').flush({ option_groups: [], methods: [], occasions: [], skills: ['knife_work', 'eggs', 'searing', 'sauces'].map((key) => ({ key, name: key })), meal_types: [], cuisines: [], dish_types: [], main_proteins: [], allergens: [], food_groups: [], difficulties: [] });
     await fixture.whenStable();
     // The page loads in promises, which finish before the next timer.
     await new Promise((done) => setTimeout(done));
@@ -58,6 +58,19 @@ describe('Recipe editor', () => {
     button('Save').click();
     const request = server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' });
     expect(request.request.body.steps.map((s: { id: string }) => s.id)).toEqual(['s2', 's1']);
+  });
+
+  it('keeps the skill that was ticked first as the main skill, and allows three', async () => {
+    const box = (name: string) => [...page.querySelectorAll('label')].find((l) => l.textContent!.trim().startsWith(name))!.querySelector('input')!;
+    for (const name of ['searing', 'knife_work', 'eggs']) {
+      box(name).click();
+      await fixture.whenStable();
+    }
+    expect(box('searing').parentElement!.textContent).toContain('(main)');
+    expect(box('sauces').disabled).toBe(true);
+    expect(box('eggs').disabled).toBe(false);
+    button('Save').click();
+    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.skills).toEqual(['searing', 'knife_work', 'eggs']);
   });
 
   it('takes a removed ingredient out of the steps too', async () => {

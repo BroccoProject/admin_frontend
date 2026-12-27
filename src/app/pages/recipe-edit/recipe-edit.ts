@@ -80,6 +80,7 @@ export class RecipeEditPage implements OnInit {
 
   protected toggle(key: 'methods' | 'occasions' | 'skills', value: string): void {
     const list = this.data()![key];
+    if (key === 'skills') return this.set(key, list.includes(value) ? list.filter((k) => k !== value) : [...list, value]);
     // In the order of the server's list, so ticking a box twice leaves no change.
     const order = this.lists.all()[key].map((o) => o.key);
     this.set(key, order.filter((k) => (k === value ? !list.includes(k) : list.includes(k))));
