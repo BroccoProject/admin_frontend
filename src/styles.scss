@@ -148,6 +148,7 @@ input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var
   &.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 0; }
   &.three > div:nth-child(n) { padding: 0 16px; border-left: 1px solid var(--divider); }
   &.three > div:nth-child(3n + 1) { padding-left: 0; border: 0; }
+  > .wide { grid-column: 1 / -1; }
   dt { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--text-2); margin-bottom: 2px; }
   dd { overflow-wrap: anywhere; }
 }

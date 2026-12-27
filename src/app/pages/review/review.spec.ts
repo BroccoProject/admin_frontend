@@ -14,7 +14,7 @@ const item = (solved: boolean, confirmed: boolean): ReviewItem => ({
   recipe: {
     id: 'r1', status: 'draft', origin: 'import', updated_at: '', roadmaps: [], checks: [check('confirmed', confirmed)],
     calculated: { kcal: 200, protein_g: 19, carbs_g: 1, fat_g: 14, options: [], allergens: [], main_protein: 'eggs' },
-    data: { title: 'Omelette', image_url: null, duration_minutes: 10, servings: 1 } as ReviewItem['recipe']['data'],
+    data: { title: 'Omelette', image_url: null, duration_minutes: 10, servings: 1, videos: [{ youtube_id: 'abc', title: 'Perfect omelette', channel: 'Ann Cooks' }] } as ReviewItem['recipe']['data'],
   },
 });
 
@@ -43,6 +43,7 @@ describe('Review', () => {
     expect(page.querySelector('.cards tbody')?.textContent).toContain('Whisk the eggs.');
     expect(page.textContent).toContain('Not on the page, left empty');
     expect(page.querySelector('.kv')?.textContent).toContain('200 kcal (page: 212 kcal)');
+    expect(page.querySelector('.kv')?.textContent).toContain('Perfect omelette by Ann Cooks');
   });
 
   it('lets AI fix what is wrong with the text', async () => {
@@ -57,6 +58,21 @@ describe('Review', () => {
     server.expectOne('/api/v1/imports/review').flush([]);
     await settle();
     expect(page.textContent).toContain('Nothing to review');
+  });
+
+  it('asks to confirm or change an estimated amount', async () => {
+    button('Yes, it is the same').click();
+    const guess = { key: 'e', check: 'estimate', text: "The page says '1 scoop'. We estimated 30 g", solved: false, fixable: false };
+    server.expectOne({ method: 'POST', url: '/api/v1/imports/review/i1/solve' }).flush({ ...item(true, true), problems: [guess] });
+    await settle();
+    expect(page.querySelector('.alert')?.textContent).toContain('We estimated 30 g');
+    expect([...page.querySelectorAll('.alert a')].map((a) => a.textContent)).toEqual(['Change']);
+    button('Confirm').click();
+    const call = server.expectOne({ method: 'POST', url: '/api/v1/imports/review/i1/solve' });
+    expect(call.request.body).toEqual({ key: 'e' });
+    call.flush(item(true, true));
+    await settle();
+    expect(button('Publish and next').disabled).toBe(false);
   });
 
   it('can only publish when every problem is solved and every check passes', async () => {

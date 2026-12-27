@@ -58,7 +58,7 @@
     @if (batch()) { <button actions class="btn primary" [disabled]="!selected().length || busy()" (click)="publish(selected())">Publish {{ selected().length || '' }}</button> }
     <div class="tools">
       <div class="segments" role="group" aria-label="Show">
-        @for (s of [['all', 'All', queue()?.length ?? 0], ['ready', 'Ready', ready()], ['check', 'Needs a check', (queue()?.length ?? 0) - ready()]]; track s[0]) {
+        @for (s of [['all', 'All', queue()?.length ?? 0], ['ready', 'Ready', ready()], ['check', 'To check', (queue()?.length ?? 0) - ready()]]; track s[0]) {
           <button [class.on]="show() === s[0]" [attr.aria-pressed]="show() === s[0]" (click)="show.set($any(s[0]))">{{ s[1] }} ({{ s[2] }})</button>
         }
       </div>
@@ -152,12 +152,14 @@
         <div class="alert warn">
           <app-status kind="warn">{{ p.text }}</app-status>
           @if (p.fixable) { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
-          <button class="btn" (click)="solve(p.key)" [disabled]="busy()">{{ p.alias ? 'Yes, it is the same' : 'It is fine' }}</button>
+          @if (p.check === 'estimate') { <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Change</a> }
+          <button class="btn" (click)="solve(p.key)" [disabled]="busy()">{{ p.alias ? 'Yes, it is the same' : p.check === 'estimate' ? 'Confirm' : 'It is fine' }}</button>
         </div>
       }
       @for (c of failed(); track c.key) {
         <div class="alert warn">
           <app-status kind="warn">{{ c.problem }}</app-status>
+          @if (c.key === 'confirmed' && !quick()) { <button class="btn" (click)="confirmIngredients(ids())" [disabled]="busy()">Confirm</button> }
           @if (c.key === 'confirmed') { <button class="btn" (click)="quick() ? part.set('ingredients') : tab.set('ingredients')">Look at them</button> }
           @else if (c.key === 'photo' && !quick()) { <button class="btn" (click)="tab.set('photo')">Choose a thumbnail</button> }
           @else if (c.key === 'photo') { <a class="btn" routerLink="/review" [queryParams]="{ item: d.id, tab: 'photo' }">Choose a thumbnail</a> }
@@ -173,6 +175,11 @@
           <div><dt>Base recipe</dt><dd>@if (d.base.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="d.base.url">{{ d.base.site }}</a> } @else { Pasted text }</dd></div>
           <div><dt>Compared with</dt><dd>@for (o of d.others; track o.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="o.url">{{ o.site }}</a>@if (!$last) {, } }</dd></div>
           <div><dt>Options</dt><dd>{{ lists.join(d.recipe.calculated.options) }}</dd></div>
+          <div class="wide"><dt>Videos</dt>
+            @for (v of d.recipe.data.videos; track v.youtube_id) {
+              <dd><a class="link" target="_blank" rel="noopener noreferrer" [href]="'https://www.youtube.com/watch?v=' + v.youtube_id">{{ v.title }}</a>&ngsp;<span class="hint">by {{ v.channel }}</span></dd>
+            } @empty { <dd>None</dd> }
+          </div>
         </dl>
 </ng-template>
 <ng-template #cards let-d>
