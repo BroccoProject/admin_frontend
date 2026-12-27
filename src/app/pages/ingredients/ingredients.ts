@@ -52,7 +52,7 @@ export class IngredientsPage implements OnInit {
   });
   protected readonly unconfirmed = computed(() => this.all().filter((i) => !i.confirmed).length);
   /** Close matches and ingredients without values have to be looked at one by one. */
-  protected readonly exact = computed(() => this.found().filter((i) => !i.confirmed && i.kcal !== null && !i.matched_to?.startsWith('Closest')));
+  protected readonly exact = computed(() => this.found().filter((i) => !i.confirmed && this.complete(i) && !i.matched_to?.startsWith('Closest')));
 
   protected readonly draft = signal<Draft>(EMPTY);
   protected readonly foods = signal<Food[]>([]);
@@ -68,6 +68,11 @@ export class IngredientsPage implements OnInit {
 
   private async load(): Promise<void> {
     this.all.set(await this.api.get<Ingredient[]>('/ingredients'));
+  }
+
+  /** Without its values or its food group an ingredient cannot be confirmed. */
+  protected complete(item: Ingredient): boolean {
+    return item.kcal !== null && !!item.food_group;
   }
 
   protected more(): void {

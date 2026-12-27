@@ -49,6 +49,18 @@ describe('Review', () => {
     expect(page.querySelector('.kv')?.textContent).toContain('Perfect omelette by Ann Cooks');
   });
 
+  it('does not call a check passed that could not run', async () => {
+    button('Yes, it is the same').click();
+    const checks = [{ ...check('nutrition', true), by: 'Code', skipped: 'No page gives its nutrition' }, { ...check('time', true), by: 'Code', skipped: null }];
+    server.expectOne({ method: 'POST', url: '/api/v1/imports/review/i1/solve' }).flush({ ...item(true, true), checks });
+    await settle();
+    button('Checks').click();
+    await settle();
+    const rows = [...page.querySelectorAll('tbody tr')].map((r) => r.textContent!);
+    expect(rows.find((r) => r.includes('nutrition'))).toMatch(/No page gives its nutrition.*Not checked/);
+    expect(rows.find((r) => r.includes('time'))).toContain('Passed');
+  });
+
   it('lets AI fix what is wrong with the text', async () => {
     expect(button('Fix with AI')).toBeUndefined();
     button('Yes, it is the same').click();
@@ -105,7 +117,7 @@ describe('Quick check', () => {
   const settle = async () => { await new Promise((done) => setTimeout(done)); await fixture.whenStable(); };
   const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key }));
   const row = (name: string, more = {}) => ({
-    id: name, name, matched_to: `${name}, raw`, kcal: 10, protein_g: 1, allergens: [], quotes: [`1 ${name}`], recipes: ['Omelette'], alias: null, key: null, item: 'i1', recipe_id: 'r1', ...more,
+    id: name, name, matched_to: `${name}, raw`, kcal: 10, protein_g: 1, allergens: [], food_group: 'vegetable', contains_meat: false, quotes: [`1 ${name}`], recipes: ['Omelette'], alias: null, key: null, item: 'i1', recipe_id: 'r1', ...more,
   });
   const queue = ['i1', 'i2'].map((id) => ({ id, title: id, image_url: null, state: 'ready', problems: 0 }));
 
@@ -127,7 +139,10 @@ describe('Quick check', () => {
   afterEach(() => fixture.destroy());
 
   it('asks about every ingredient once, then shows the recipes', async () => {
-    await open([row('leek'), row('pepper', { alias: 'orange pepper', key: 'match: x' })], item(true, true));
+    await open([row('leek', { food_group: null, contains_meat: true }), row('pepper', { alias: 'orange pepper', key: 'match: x' })], item(true, true));
+    const rows = [...page.querySelectorAll('.news tbody tr')].map((r) => r.textContent!);
+    expect(rows[0]).toMatch(/None yet\s*With meat or fish/);
+    expect(rows[1]).toMatch(/vegetable\s*No meat or fish/);
     expect(page.querySelector('.news')!.textContent).toContain("The same as 'orange pepper'?");
     const answer = async () => {
       page.querySelector<HTMLButtonElement>('.news button')!.click();

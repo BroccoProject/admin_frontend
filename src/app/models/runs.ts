@@ -53,6 +53,8 @@ export interface NewIngredient {
   kcal: number | null;
   protein_g: number | null;
   allergens: string[];
+  food_group: string | null;
+  contains_meat: boolean;
   quotes: string[];
   recipes: string[];
   alias: string | null;
@@ -78,5 +80,6 @@ export interface ReviewItem {
     quotes: string[]; grams: number | null; protein_g: number | null;
   }[];
   photos: Photo[];
-  checks: (Check & { by: string })[];
+  /** "skipped" says why a check could not run. */
+  checks: (Check & { by: string; skipped: string | null })[];
 }

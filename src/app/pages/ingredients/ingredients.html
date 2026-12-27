@@ -28,7 +28,7 @@
           <td class="num">{{ item.grams_per_piece ? item.grams_per_piece + ' g' : '-' }}</td>
           <td class="num">{{ item.recipes }}</td>
           <td class="nowrap">@if (item.confirmed) { <app-status kind="ok">Confirmed</app-status> } @else { <app-status kind="wait">Unconfirmed</app-status> }</td>
-          <td>@if (!item.confirmed) { <button class="link" (click)="item.kcal === null ? edit(item) : confirm([item])">{{ item.kcal === null ? 'Fill in' : 'Confirm' }}</button> }</td>
+          <td>@if (!item.confirmed) { <button class="link" (click)="complete(item) ? confirm([item]) : edit(item)">{{ complete(item) ? 'Confirm' : 'Fill in' }}</button> }</td>
         </tr>
       }
     </tbody>

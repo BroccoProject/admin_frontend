@@ -8,12 +8,13 @@
     <app-box title="New ingredients" [count]="news().length" [flush]="true" sub="Is our match the food that the page means? Every answer counts for all recipes. Enter confirms and goes to the next one.">
       @if (news().length) {
         <div class="scroll"><table class="table news">
-          <thead><tr><th>Page says</th><th>We use</th><th>Values from</th><th class="num">Energy</th><th class="num">Protein</th><th>Allergens</th><th>Recipes</th><th></th></tr></thead>
+          <thead><tr><th>Page says</th><th>We use</th><th>Values from</th><th class="num">Energy</th><th class="num">Protein</th><th>Food group</th><th>Allergens</th><th>Recipes</th><th></th></tr></thead>
           <tbody>
             @for (n of news(); track n.id + n.key) {
               <tr>
                 <td>@for (quote of n.quotes; track quote) { <q>{{ quote }}</q> }</td><td><b>{{ n.name }}</b>@if (n.alias) { <small>The same as '{{ n.alias }}'?</small> }</td>
                 <td>{{ n.matched_to || 'No values yet' }}</td><td class="num">{{ n.kcal === null ? '-' : n.kcal + ' kcal' }}</td><td class="num">{{ n.protein_g === null ? '-' : n.protein_g + ' g' }}</td>
+                <td>{{ n.food_group ? lists.name(n.food_group) : 'None yet' }}<small>{{ n.contains_meat ? 'With meat or fish' : 'No meat or fish' }}</small></td>
                 <td>{{ lists.join(n.allergens) }}</td><td><small>{{ n.recipes.join(', ') }}</small></td>
                 <td class="nowrap"><button class="btn" (click)="confirmNew(n)" [disabled]="busy()">{{ n.alias ? 'Yes, the same' : 'Confirm' }}</button>
                   @if (n.alias) { <a class="link" [routerLink]="['/recipes', n.recipe_id]">Change</a> } @else { <a class="link" routerLink="/ingredients" [queryParams]="{ name: n.name }">Change</a> }</td>
@@ -119,7 +120,7 @@
             <thead><tr><th>Check</th><th>Done by</th><th>Result</th></tr></thead>
             <tbody>
               @for (c of d.checks; track c.text) {
-                <tr><td>{{ c.text }}@if (c.problem) { <small>{{ c.problem }}</small> }</td><td>{{ c.by }}</td><td class="nowrap">@if (c.ok) { <app-status kind="ok">Passed</app-status> } @else { <app-status kind="warn">Problem</app-status> }</td></tr>
+                <tr><td>{{ c.text }}@if (c.problem || c.skipped) { <small>{{ c.problem || c.skipped }}</small> }</td><td>{{ c.by }}</td><td class="nowrap">@if (c.skipped) { <app-status kind="off">Not checked</app-status> } @else if (c.ok) { <app-status kind="ok">Passed</app-status> } @else { <app-status kind="warn">Problem</app-status> }</td></tr>
               }
               <tr><td>The thumbnail shows this dish</td><td>You</td><td><app-status kind="wait">Yours to check</app-status></td></tr>
             </tbody>
