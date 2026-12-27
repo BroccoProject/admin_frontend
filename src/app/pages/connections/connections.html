@@ -35,7 +35,7 @@
         <option value="wait">Wait and continue later</option><option value="local">Continue with Ollama</option>
       </select>
       <label for="day">Recipes per day</label>
-      <input id="day" type="number" min="1" max="500" [ngModel]="s.recipes_per_day" (change)="save({ recipes_per_day: number($event) })" />
+      <input id="day" type="number" min="1" max="10000" [ngModel]="s.recipes_per_day" (change)="save({ recipes_per_day: number($event) })" />
       <label for="site">Most recipes from one website</label>
       <input id="site" type="number" min="1" max="1000" [ngModel]="s.recipes_per_site" (change)="save({ recipes_per_site: number($event) })" />
       <label for="target">Recipes wanted for each option</label>

@@ -74,7 +74,7 @@ export class FromSites implements OnInit {
 
   protected async find(): Promise<void> {
     const chosen = this.without().length ? this.usable().map((s) => s.name).filter((name) => !this.without().includes(name)) : [];
-    const count = Math.min(40, Math.max(1, Math.round(this.count()) || 20));
+    const count = Math.min(500, Math.max(1, Math.round(this.count()) || 20));
     this.count.set(count);
     if (this.without().length && !chosen.length) {
       this.found.set(null);

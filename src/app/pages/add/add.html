@@ -2,6 +2,7 @@
 @if (status(); as s) {
   @if (!s.worker) { <div class="alert error" style="margin: 0 0 12px"><app-status kind="error">The worker is not running, so nothing is added. Start the panel with 'uv run scripts/dev.py'.</app-status></div> }
   @else if (s.note) { <div class="alert warn" style="margin: 0 0 12px"><app-status kind="warn">{{ s.note }}</app-status></div> }
+  @else if (s.today >= s.per_day && detail()?.counts?.waiting) { <div class="alert" style="margin: 0 0 12px"><app-status kind="wait">Today's limit of {{ s.per_day }} recipes is reached. The rest starts after midnight, or when you raise it under <a class="link" routerLink="/connections">Connections and limits</a>.</app-status></div> }
 }
 <div class="segments how" role="group" aria-label="How to find dishes">
   <button [class.on]="from() === 'names'" [attr.aria-pressed]="from() === 'names'" (click)="from.set('names')">Dish names or links</button><button [class.on]="from() === 'sites'" [attr.aria-pressed]="from() === 'sites'" (click)="from.set('sites')">Dishes from websites</button>
@@ -11,7 +12,7 @@
   <div class="new">
     <div>
       <label for="lines">Dish names or links</label>
-      <p class="hint" id="lines-hint">One per line, up to 40. Every dish must be on at least 3 websites. Your saved websites are searched first.</p>
+      <p class="hint" id="lines-hint">One per line. Every dish must be on at least 3 websites. Your saved websites are searched first.</p>
       <textarea id="lines" aria-describedby="lines-hint" spellcheck="false" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
     </div>
     <div>
@@ -24,16 +25,16 @@
             <optgroup [label]="group.name">@for (o of group.options; track o.key) { <option [value]="o.key">{{ o.name }}</option> }</optgroup>
           }
         </select>
-        <button class="btn" (click)="suggest()" [disabled]="busy() || lines().length > 35">{{ busy() ? 'Asking' : 'Suggest 5 names' }}</button>
+        <button class="btn" (click)="suggest()" [disabled]="busy()">{{ busy() ? 'Asking' : 'Suggest 5 names' }}</button>
       </div>
-      <span class="label gap">A site blocks reading?</span>
-      <p class="hint">Open the page yourself and paste its text. The checks stay the same.</p>
+      <span class="label gap">Your own recipe, or a site that blocks reading?</span>
+      <p class="hint">Open the page yourself and paste its text. The checks stay the same. Polish and other languages are translated into English.</p>
       <button class="btn" (click)="dialog.showModal()">Paste recipe text</button>
     </div>
   </div>
   <div class="actions" style="justify-content: space-between; margin-top: 12px">
     <span class="hint">{{ lines().length }} {{ lines().length === 1 ? 'line' : 'lines' }}@if (status(); as s) {. {{ s.today }} of {{ s.per_day }} recipes used today }</span>
-    <button class="btn primary" (click)="start()" [disabled]="!lines().length || lines().length > 40">Start run</button>
+    <button class="btn primary" (click)="start()" [disabled]="!lines().length">Start run</button>
   </div>
 </app-box>
 }

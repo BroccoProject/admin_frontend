@@ -9,9 +9,9 @@ const check = (key: string, ok: boolean) => ({ key, text: key, ok, problem: ok ?
 const item = (solved: boolean, confirmed: boolean): ReviewItem => ({
   id: 'i1', base: { url: 'https://a.com/x', site: 'a.com', title: 'Omelette', kcal: 211.6, protein: 18 }, others: [], photos: [], checks: [],
   problems: [{ key: 'k', check: 'match', text: "The page says 'hen egg'. We used egg", solved, fixable: false, alias: 'hen egg' }],
-  cards: [{ title: 'Whisk', instruction: 'Whisk the eggs.', done_when: null, duration_seconds: null, quotes: ['Beat the eggs well.'], done_from: null, changed: false, ingredients: [{ name: 'egg', amount: 3, unit: 'piece' }, { name: 'salt', amount: null, unit: null }] }],
+  cards: [{ title: 'Whisk', instruction: 'Whisk the eggs.', done_when: null, duration_seconds: null, quotes: ['Beat the eggs well.'], original: ['Dobrze ubij jajka.'], done_from: null, changed: false, ingredients: [{ name: 'egg', amount: 3, unit: 'piece' }, { name: 'salt', amount: null, unit: null }] }],
   page_minutes: 5,
-  ingredients: [{ id: 'egg', name: 'egg', confirmed, matched_to: 'Egg, raw', allergens: ['eggs'], amount: 3, unit: 'piece', quotes: ['3 hen eggs'], grams: 150, protein_g: 19 }],
+  ingredients: [{ id: 'egg', name: 'egg', confirmed, matched_to: 'Egg, raw', allergens: ['eggs'], amount: 3, unit: 'piece', quotes: ['3 hen eggs'], original: ['3 kurze jajka'], grams: 150, protein_g: 19 }],
   recipe: {
     id: 'r1', status: 'draft', origin: 'import', updated_at: '', roadmaps: [], checks: [check('confirmed', confirmed)],
     calculated: { kcal: 200, protein_g: 19, carbs_g: 1, fat_g: 14, options: [], allergens: [], main_protein: 'eggs' },
@@ -41,6 +41,7 @@ describe('Review', () => {
 
   it('shows the page next to our card', () => {
     expect(page.querySelector('.cards tbody')?.textContent).toContain('Beat the eggs well.');
+    expect(page.querySelector('.cards tbody')?.textContent).toContain('Original: Dobrze ubij jajka.');
     expect(page.querySelector('.cards tbody')?.textContent).toContain('Whisk the eggs.');
     expect(page.querySelector('.cards tbody')?.textContent).toContain('Shows: 3 egg, salt');
     expect(page.querySelector('.kv')?.textContent).toContain('10 min (page: 5 min, without the waiting)');

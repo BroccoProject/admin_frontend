@@ -29,8 +29,8 @@
   <app-box title="Dishes" [count]="picked().length" [flush]="true" sub="Only dishes that at least 3 websites have and you don't. The mix fills your emptiest options first.">
     <ng-container actions>
       <label for="count" class="inline">How many</label>
-      <input id="count" type="number" min="1" max="40" class="small" [ngModel]="count()" (ngModelChange)="count.set($event)" (change)="find()" />
-      <button class="btn primary" (click)="start()" [disabled]="busy() || !picked().length || picked().length > 40">Start with {{ picked().length }}</button>
+      <input id="count" type="number" min="1" max="500" class="small" [ngModel]="count()" (ngModelChange)="count.set($event)" (change)="find()" />
+      <button class="btn primary" (click)="start()" [disabled]="busy() || !picked().length">Start with {{ picked().length }}</button>
     </ng-container>
     @if (list(); as l) {
       @if (reading()) { <div class="alert"><app-status kind="run">{{ l.to_look_at ? 'Looking at one page of each dish: ' + l.looked_at + ' of ' + l.to_look_at + '. The mix gets better until this is done.' : 'Reading the page lists. This takes about a minute.' }}</app-status></div> }

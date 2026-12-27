@@ -192,7 +192,7 @@
             <tbody>
               @for (c of d.cards; track $index) {
                 <tr>
-                  <td>@for (quote of c.quotes; track quote) { <q>{{ quote }}</q> } @empty { <small>Written by hand</small> }</td>
+                  <td>@for (quote of c.quotes; track quote) { <q>{{ quote }}</q> } @empty { <small>Written by hand</small> }@for (line of c.original; track line) { <small>Original: {{ line }}</small> }</td>
                   <td><b>{{ $index + 1 }}. {{ c.title }}</b><br />{{ c.instruction }}@if (c.ingredients.length) { <small>Shows: {{ needs(c.ingredients) }}</small> }</td>
                   <td>@if (c.done_when) { {{ c.done_when }}@if (c.done_from) { <small>From: {{ c.done_from }}</small> } } @else { <small>Not on the page, left empty</small> }</td>
                 </tr>
@@ -210,7 +210,7 @@
             <tbody>
               @for (i of d.ingredients; track i.id) {
                 <tr>
-                  <td>@for (quote of i.quotes; track quote) { <q>{{ quote }}</q> }</td><td>{{ i.name }}@if (quick() && i.allergens.length) { <small>{{ lists.join(i.allergens) }}</small> }</td>@if (!quick()) { <td>{{ i.matched_to || 'No values yet' }}</td> }
+                  <td>@for (quote of i.quotes; track quote) { <q>{{ quote }}</q> }@for (line of i.original; track line) { <small>Original: {{ line }}</small> }</td><td>{{ i.name }}@if (quick() && i.allergens.length) { <small>{{ lists.join(i.allergens) }}</small> }</td>@if (!quick()) { <td>{{ i.matched_to || 'No values yet' }}</td> }
                   <td class="num">{{ amount(i.amount, i.unit) || '-' }}</td><td class="num">{{ i.grams === null ? '-' : i.grams + ' g' }}</td>
                   <td class="num">{{ i.protein_g === null ? '-' : i.protein_g + ' g' }}</td>
                   @if (!quick()) {

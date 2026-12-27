@@ -72,12 +72,13 @@ export interface ReviewItem {
   /** The time of the page, when we had to change it because it leaves out some waiting. */
   page_minutes: number | null;
   cards: {
-    title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; done_from: string | null; changed: boolean;
+    title: string; instruction: string; done_when: string | null; duration_seconds: number | null; quotes: string[]; original: string[]; done_from: string | null; changed: boolean;
     ingredients: { name: string; amount: number | null; unit: string | null }[];
   }[];
   ingredients: {
     id: string; name: string; confirmed: boolean; matched_to: string | null; allergens: string[]; amount: number | null; unit: string | null;
-    quotes: string[]; grams: number | null; protein_g: number | null;
+    /** "original" has the words before the translation. It is empty for English recipes. */
+    quotes: string[]; original: string[]; grams: number | null; protein_g: number | null;
   }[];
   photos: Photo[];
   /** "skipped" says why a check could not run. */
