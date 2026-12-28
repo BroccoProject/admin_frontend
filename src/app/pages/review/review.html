@@ -165,7 +165,7 @@
           @else if (c.key === 'photo' && !quick()) { <button class="btn" (click)="tab.set('photo')">Choose a thumbnail</button> }
           @else if (c.key === 'photo') { <a class="btn" routerLink="/review" [queryParams]="{ item: d.id, tab: 'photo' }">Choose a thumbnail</a> }
           @else {
-            @if (c.key === 'used') { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
+            @if (c.key === 'used' || c.key === 'allergens') { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
             <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
           }
         </div>

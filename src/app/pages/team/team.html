@@ -20,9 +20,10 @@
     <tbody>
       @for (member of members(); track member.id) {
         <tr>
-          <td>{{ member.email }}</td>
+          <td>{{ member.email }}@if (!member.email_confirmed) {&ngsp;<span class="hint">(address not confirmed)</span> }</td>
           <td>
             <select [ngModel]="member.role" (ngModelChange)="setRole(member, $event)" [disabled]="member.email === me()" [attr.aria-label]="'Role of ' + member.email">
+              @if (member.role === 'viewer') { <option value="viewer" disabled>No access</option> }
               <option value="editor">Editor</option><option value="admin">Admin</option>
             </select>
           </td>

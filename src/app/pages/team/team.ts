@@ -15,7 +15,8 @@ interface AccessRequest {
 interface Member {
   id: string;
   email: string;
-  role: 'admin' | 'editor';
+  role: 'admin' | 'editor' | 'viewer';
+  email_confirmed: boolean;
   created_at: string;
 }
 

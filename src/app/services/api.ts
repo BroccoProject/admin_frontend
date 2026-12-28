@@ -5,7 +5,11 @@ import { environment } from '../../environments/environment';
 import { ToastService } from './toast.service';
 
 /** The message was already shown, so nobody has to handle this error again. */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message: string, readonly status = 0) {
+    super(message);
+  }
+}
 
 export function errorText(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return '';
@@ -18,25 +22,27 @@ export function errorText(error: unknown): string {
 
 type Params = Record<string, string | number | boolean>;
 
-/** All requests to the server. A failed request shows its message and stops the code that called it. */
+/** All requests to the server. A failed request shows its message and stops the code that called it.
+ * "handled" are the errors that the caller deals with, so they are not shown. */
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
 
   get = <T>(path: string, params: Params = {}) => this.send<T>('GET', path, { params });
-  post = <T>(path: string, body: unknown = {}) => this.send<T>('POST', path, { body });
-  put = <T>(path: string, body: unknown) => this.send<T>('PUT', path, { body });
+  post = <T>(path: string, body: unknown = {}, handled: number[] = []) => this.send<T>('POST', path, { body }, handled);
+  put = <T>(path: string, body: unknown, handled: number[] = []) => this.send<T>('PUT', path, { body }, handled);
   patch = <T>(path: string, body: unknown) => this.send<T>('PATCH', path, { body });
   delete = <T>(path: string) => this.send<T>('DELETE', path, {});
 
-  private async send<T>(method: string, path: string, options: { body?: unknown; params?: Params }): Promise<T> {
+  private async send<T>(method: string, path: string, options: { body?: unknown; params?: Params }, handled: number[] = []): Promise<T> {
     try {
       return await firstValueFrom(this.http.request<T>(method, environment.apiUrl + path, options));
     } catch (error) {
       const text = errorText(error);
-      if (text) this.toast.show(text, 'error');
-      throw new ApiError(text);
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      if (text && !handled.includes(status)) this.toast.show(text, 'error');
+      throw new ApiError(text, status);
     }
   }
 }

@@ -6,6 +6,7 @@ import { amountText, RecipeDetail } from '../../models/recipe';
 import { NewIngredient, QueueItem, ReviewItem } from '../../models/runs';
 import { Api } from '../../services/api';
 import { Lists } from '../../services/panel';
+import { RecipeSaver } from '../../services/recipe-saver';
 import { ToastService } from '../../services/toast.service';
 import { StateBadge } from '../../ui/state';
 import { Confirm, UI } from '../../ui/ui';
@@ -18,6 +19,7 @@ type Tab = 'cards' | 'ingredients' | 'checks' | 'photo';
 })
 export class ReviewPage implements OnInit {
   private readonly api = inject(Api);
+  private readonly saver = inject(RecipeSaver);
   private readonly toast = inject(ToastService);
   protected readonly lists = inject(Lists);
   private readonly confirm = viewChild.required(Confirm);
@@ -133,7 +135,7 @@ export class ReviewPage implements OnInit {
       field.value = '';
       const { url } = await this.api.post<{ url: string }>('/photos', form);
       const { recipe, id } = this.detail()!;
-      await this.api.put<RecipeDetail>(`/recipes/${recipe.id}`, { ...recipe.data, image_url: url, image_credit: null, image_license: null, image_source_url: null });
+      await this.saver.save(recipe, { ...recipe.data, image_url: url, image_credit: null, image_license: null, image_source_url: null }, this.confirm());
       this.set(await this.api.get(`/imports/review/${id}`));
     });
   }

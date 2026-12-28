@@ -1,6 +1,9 @@
 <div class="gate">
   <div class="box">
     @switch (status()) {
+      @case ('confirm_email') {
+        <h1>Confirm your email address</h1><p>Open the link in the mail to {{ auth.currentUser()?.email }}. After that you can ask for access.</p>
+      }
       @case ('waiting_approval') {
         <h1>Waiting for approval</h1><p>An administrator has to approve your request.</p>
       }
@@ -13,6 +16,7 @@
     }
     <div class="stack" style="margin-top: 16px">
       @if (status() === 'not_registered') { <button class="btn primary" (click)="request()" [disabled]="busy()">Ask for access</button> }
+      @if (status() === 'confirm_email') { <button class="btn primary" (click)="sendLink()" [disabled]="busy()">Send a new link</button> }
       <button class="btn" (click)="auth.logout()">Sign out</button>
     </div>
   </div>

@@ -13,7 +13,7 @@ const item = (solved: boolean, confirmed: boolean): ReviewItem => ({
   page_minutes: 5,
   ingredients: [{ id: 'egg', name: 'egg', confirmed, matched_to: 'Egg, raw', allergens: ['eggs'], amount: 3, unit: 'piece', quotes: ['3 hen eggs'], original: ['3 kurze jajka'], grams: 150, protein_g: 19 }],
   recipe: {
-    id: 'r1', status: 'draft', origin: 'import', updated_at: '', roadmaps: [], checks: [check('confirmed', confirmed)],
+    id: 'r1', status: 'draft', origin: 'import', updated_at: '', revision: 'one', roadmaps: [], checks: [check('confirmed', confirmed)],
     calculated: { kcal: 200, protein_g: 19, carbs_g: 1, fat_g: 14, options: [], allergens: [], main_protein: 'eggs' },
     data: { title: 'Omelette', image_url: null, duration_minutes: 10, servings: 1, videos: [{ youtube_id: 'abc', title: 'Perfect omelette', channel: 'Ann Cooks' }] } as ReviewItem['recipe']['data'],
   },

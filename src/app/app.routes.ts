@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
-import { authGuard } from './guards/auth.guard';
+import { authGuard, signedInGuard } from './guards/auth.guard';
 import type { RecipeEditPage } from './pages/recipe-edit/recipe-edit';
 import type { RoadmapEditPage } from './pages/roadmap-edit/roadmap-edit';
 
@@ -9,6 +9,10 @@ export const routes: Routes = [
   { path: 'login', title: 'Sign in', loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage) },
   { path: 'register', title: 'Create account', loadComponent: () => import('./pages/register/register').then((m) => m.RegisterPage) },
   { path: 'auth/pending', title: 'Access', loadComponent: () => import('./pages/auth-pending/auth-pending').then((m) => m.AuthPendingPage) },
+  {
+    path: 'auth/confirm', title: 'Confirm your address', canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/confirm-email/confirm-email').then((m) => m.ConfirmEmailPage),
+  },
   { path: 'forbidden', title: 'No access', loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.ForbiddenPage) },
   {
     path: '',

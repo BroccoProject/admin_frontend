@@ -3,10 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { amountText, RecipeDetail } from '../../models/recipe';
+import { RecipeSaver } from '../../services/recipe-saver';
+import { ToastService } from '../../services/toast.service';
+import { Confirm } from '../../ui/ui';
 import { RecipeEditPage } from './recipe-edit';
 
 const DETAIL: RecipeDetail = {
-  id: 'r1', status: 'draft', origin: 'own', updated_at: '2026-01-01T00:00:00Z', roadmaps: [], checks: [],
+  id: 'r1', status: 'draft', origin: 'own', updated_at: '2026-01-01T00:00:00Z', revision: 'one', roadmaps: [], checks: [],
   calculated: { kcal: 500, protein_g: 40, carbs_g: 50, fat_g: 10, options: [], allergens: [], main_protein: 'eggs' },
   data: {
     title: 'Omelette', description: null, difficulty_level: null, duration_minutes: 10, servings: 1, meal_type: null, cuisine: null, dish_type: null, methods: [], occasions: [], skills: [],
@@ -57,7 +60,7 @@ describe('Recipe editor', () => {
     await fixture.whenStable();
     button('Save').click();
     const request = server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' });
-    expect(request.request.body.steps.map((s: { id: string }) => s.id)).toEqual(['s2', 's1']);
+    expect(request.request.body.data.steps.map((s: { id: string }) => s.id)).toEqual(['s2', 's1']);
   });
 
   it('keeps the skill that was ticked first as the main skill, and allows three', async () => {
@@ -70,14 +73,14 @@ describe('Recipe editor', () => {
     expect(box('sauces').disabled).toBe(true);
     expect(box('eggs').disabled).toBe(false);
     button('Save').click();
-    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.skills).toEqual(['searing', 'knife_work', 'eggs']);
+    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.data.skills).toEqual(['searing', 'knife_work', 'eggs']);
   });
 
   it('takes a removed ingredient out of the steps too', async () => {
     button('Remove egg').click();
     await fixture.whenStable();
     button('Save').click();
-    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.steps[0].ingredients).toEqual([]);
+    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.data.steps[0].ingredients).toEqual([]);
   });
 
   it('shows the step like the app does', () => {
@@ -98,7 +101,47 @@ describe('Recipe editor', () => {
     field.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     button('Save').click();
-    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.steps[0].ingredients).toEqual([{ ingredient_id: 'egg', amount: 1, unit: 'piece' }]);
+    expect(server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).request.body.data.steps[0].ingredients).toEqual([{ ingredient_id: 'egg', amount: 1, unit: 'piece' }]);
+  });
+});
+
+describe('Two people in the recipe editor', () => {
+  // The first describe has the page, so this only looks at what goes to the server.
+  const settle = () => new Promise((done) => setTimeout(done));
+  const setup = () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    return { saver: TestBed.inject(RecipeSaver), server: TestBed.inject(HttpTestingController), toast: TestBed.inject(ToastService) };
+  };
+  const refuse = (server: HttpTestingController) => server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' }).flush({ detail: 'Somebody changed it.' }, { status: 409, statusText: 'Conflict' });
+  const asks = (answer: boolean) => ({ ask: vi.fn().mockResolvedValue(answer) }) as unknown as Confirm & { ask: ReturnType<typeof vi.fn> };
+
+  it('puts both changes together without a question', async () => {
+    const { saver, server, toast } = setup();
+    const confirm = asks(false);
+    const shown = vi.spyOn(toast, 'show');
+    const saving = saver.save(DETAIL, { ...DETAIL.data, servings: 4 }, confirm);
+    refuse(server);
+    await settle();
+    server.expectOne({ method: 'GET', url: '/api/v1/recipes/r1' }).flush({ ...DETAIL, revision: 'two', data: { ...DETAIL.data, image_url: 'new' } });
+    await settle();
+    const again = server.expectOne({ method: 'PUT', url: '/api/v1/recipes/r1' });
+    expect(again.request.body).toEqual({ revision: 'two', data: { ...DETAIL.data, image_url: 'new', servings: 4 } });
+    again.flush({ ...DETAIL, revision: 'three' });
+    expect((await saving)?.revision).toBe('three');
+    expect(confirm.ask).not.toHaveBeenCalled();
+    expect(shown.mock.calls).toEqual([['Saved, together with what somebody else changed meanwhile']]);
+  });
+
+  it('asks before it replaces what somebody else wrote', async () => {
+    const { saver, server } = setup();
+    const confirm = asks(false);
+    const saving = saver.save(DETAIL, { ...DETAIL.data, title: 'Mine' }, confirm);
+    refuse(server);
+    await settle();
+    server.expectOne({ method: 'GET', url: '/api/v1/recipes/r1' }).flush({ ...DETAIL, revision: 'two', data: { ...DETAIL.data, title: 'Theirs' } });
+    expect(await saving).toBeNull();
+    expect(confirm.ask.mock.calls[0][2]).toContain('You both changed: title');
+    server.verify();
   });
 });
 

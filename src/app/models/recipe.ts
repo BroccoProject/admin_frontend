@@ -76,6 +76,8 @@ export interface RecipeDetail {
   status: 'draft' | 'published';
   origin: string;
   updated_at: string;
+  /** Tells the server which version somebody has changed. */
+  revision: string;
   data: RecipeData;
   calculated: Calculated;
   checks: Check[];

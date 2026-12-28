@@ -6,6 +6,7 @@ import { amountText, Ingredient, RecipeData, RecipeDetail, StepLine, Technique, 
 import { Api } from '../../services/api';
 import { AuthService } from '../../services/auth.service';
 import { Lists } from '../../services/panel';
+import { RecipeSaver } from '../../services/recipe-saver';
 import { ToastService } from '../../services/toast.service';
 import { PhoneCard } from '../../ui/phone-card';
 import { Confirm, UI } from '../../ui/ui';
@@ -29,6 +30,7 @@ interface Version {
 })
 export class RecipeEditPage implements OnInit {
   private readonly api = inject(Api);
+  private readonly saver = inject(RecipeSaver);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
@@ -185,8 +187,8 @@ export class RecipeEditPage implements OnInit {
     if (this.saving() || !this.dirty()) return;
     this.saving.set(true);
     try {
-      this.show(await this.api.put<RecipeDetail>(`/recipes/${this.id()}`, this.data()));
-      this.toast.show('Saved');
+      const saved = await this.saver.save(this.detail()!, this.data()!, this.confirm());
+      if (saved) this.show(saved);
     } finally {
       this.saving.set(false);
     }
@@ -194,6 +196,7 @@ export class RecipeEditPage implements OnInit {
 
   protected async publish(yes: boolean): Promise<void> {
     if (this.dirty()) await this.save();
+    if (this.dirty()) return; // Not saved, so people would see something else than this page.
     this.show(await this.api.post<RecipeDetail>(`/recipes/${this.id()}/${yes ? 'publish' : 'unpublish'}`));
     this.toast.show(yes ? 'Published' : 'Not published any more');
   }
