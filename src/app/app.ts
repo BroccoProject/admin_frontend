@@ -1,29 +1,30 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
-import { ToastComponent } from './components/toast/toast.component';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './services/auth.service';
-import { CommonModule } from '@angular/common';
+import { Theme } from './services/theme';
+import { ToastService } from './services/toast.service';
+import { UI } from './ui/ui';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ToastComponent, CommonModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UI],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
 })
 export class App {
-  protected readonly authService = inject(AuthService);
-  sidebarVisible = signal(true);
-  mobileMenuOpen = signal(false);
+  protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(Theme);
+  protected readonly toast = inject(ToastService);
 
-  toggleSidebar(): void {
-    this.sidebarVisible.update(v => !v);
-  }
+  /** People without access only see the sign-in pages, so they get no menu. */
+  protected readonly inside = computed(() => this.auth.isEditor());
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen.update(v => !v);
-  }
-
-  closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
-  }
+  protected readonly menu = computed(() => [
+    { title: '', links: [['/dashboard', 'Dashboard']] },
+    { title: 'Recipes', links: [['/add', 'Add recipes'], ['/review', 'Review'], ['/recipes', 'All recipes'], ['/roadmaps', 'Roadmaps']] },
+    { title: 'Reference data', links: [['/ingredients', 'Ingredients'], ['/techniques', 'Techniques']] },
+    {
+      title: 'Settings',
+      links: [['/connections', 'Connections and limits'], ...(this.auth.isAdmin() ? [['/team', 'Team']] : [])],
+    },
+  ]);
 }

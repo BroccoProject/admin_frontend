@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
 /** Allows access only to users with the 'admin' role. */
-export const adminGuard: CanActivateFn = async (_route, _state) => {
+export const adminGuard: CanActivateFn = async (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
@@ -13,7 +13,7 @@ export const adminGuard: CanActivateFn = async (_route, _state) => {
   }
 
   if (!user) {
-    return router.createUrlTree(['/login']);
+    return authService.askToSignIn(state.url);
   }
 
   if (!authService.isAdmin()) {

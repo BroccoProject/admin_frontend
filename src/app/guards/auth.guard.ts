@@ -2,7 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = async (_route, _state) => {
+/** For pages that also people without a role may open. */
+export const signedInGuard: CanActivateFn = async (_route, state) => {
+  const authService = inject(AuthService);
+  return authService.currentUser() || (await authService.loadUser()) ? true : authService.askToSignIn(state.url);
+};
+
+export const authGuard: CanActivateFn = async (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
@@ -16,11 +22,17 @@ export const authGuard: CanActivateFn = async (_route, _state) => {
   }
 
   if (!user) {
-    return router.createUrlTree(['/login']);
+    return authService.askToSignIn(state.url);
   }
 
-  // Redirect users awaiting approval to the pending page
-  if (user.access_status === 'pending') {
+  // Google and GitHub always come back to the first page.
+  const wanted = authService.takeWanted();
+  if (wanted && wanted !== state.url) {
+    return router.parseUrl(wanted);
+  }
+
+  // People without a role yet can only ask for access.
+  if (user.role === 'viewer') {
     return router.createUrlTree(['/auth/pending']);
   }
 

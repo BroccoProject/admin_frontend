@@ -1,0 +1,81 @@
+<app-page-head title="Ingredients">
+  <button class="btn" (click)="addStartingList()">Add starting list</button><button class="btn primary" (click)="edit(null)">Add ingredient</button>
+</app-page-head>
+<app-box title="Ingredients" [count]="all().length" [flush]="true" [sub]="'Values per 100 g. A recipe can only be published when all its ingredients are confirmed. ' + unconfirmed() + ' are not.'">
+  <ng-container actions>
+    @if (exact().length > 1) { <button class="btn" (click)="confirm(exact())">Confirm {{ exact().length }} exact matches</button> }
+  </ng-container>
+  <div class="tools">
+    <app-search label="Find ingredients" [(value)]="search" />
+    <div class="segments" role="group" aria-label="Show">
+      <button [class.on]="!open()" [attr.aria-pressed]="!open()" (click)="open.set(false)">All</button>
+      <button [class.on]="open()" [attr.aria-pressed]="open()" (click)="open.set(true)">Unconfirmed</button>
+    </div>
+  </div>
+  <div class="scroll"><table class="table">
+    <thead><tr>
+      <th appSort="name" [by]="sorting">Name</th><th>Matched to</th><th appSort="protein" [by]="sorting" class="num">Protein</th><th appSort="kcal" [by]="sorting" class="num">Energy</th>
+      <th>Allergens</th><th class="num">One piece</th><th appSort="recipes" [by]="sorting" class="num">Recipes</th><th appSort="status" [by]="sorting">Status</th><th></th>
+    </tr></thead>
+    <tbody>
+      @for (item of found().slice(0, limit()); track item.id) {
+        <tr>
+          <td class="nowrap"><button class="link" (click)="edit(item)">{{ item.name }}</button></td>
+          <td>{{ item.matched_to || (item.kcal === null ? 'No values yet' : 'Entered by hand') }}</td>
+          <td class="num">{{ item.protein_g === null ? '-' : item.protein_g + ' g' }}</td>
+          <td class="num">{{ item.kcal === null ? '-' : item.kcal + ' kcal' }}</td>
+          <td>{{ lists.join(item.allergens) }}</td>
+          <td class="num">{{ item.grams_per_piece ? item.grams_per_piece + ' g' : '-' }}</td>
+          <td class="num">{{ item.recipes }}</td>
+          <td class="nowrap">@if (item.confirmed) { <app-status kind="ok">Confirmed</app-status> } @else { <app-status kind="wait">Unconfirmed</app-status> }</td>
+          <td>@if (!item.confirmed) { <button class="link" (click)="complete(item) ? confirm([item]) : edit(item)">{{ complete(item) ? 'Confirm' : 'Fill in' }}</button> }</td>
+        </tr>
+      }
+    </tbody>
+  </table></div>
+  @if (!found().length) { <p class="empty">Nothing found</p> }
+  @if (found().length > limit()) { <p class="empty"><button class="link" (click)="more()">Show more ({{ found().length - limit() }} left)</button></p> }
+</app-box>
+
+<dialog #dialog aria-labelledby="edit-title" style="width: min(760px, calc(100vw - 32px))">
+  <h2 id="edit-title">{{ draft().id ? 'Edit ingredient' : 'Add ingredient' }}</h2>
+  <form class="fields" (ngSubmit)="save()">
+    <div><label for="name">Name</label><input id="name" name="name" required maxlength="80" [ngModel]="draft().name" (ngModelChange)="set({ name: $event })" /></div>
+    <div><label for="group">Food group</label><select id="group" name="group" [ngModel]="draft().food_group" (ngModelChange)="set({ food_group: $event })">
+      <option [ngValue]="null">Choose</option>@for (g of lists.all().food_groups; track g.key) { <option [ngValue]="g.key">{{ g.name }}</option> }</select></div>
+    <div style="grid-column: 1 / -1"><label for="aliases">Other names</label><p class="hint">Separated by commas. Recipes that use these names are matched to this ingredient.</p>
+      <textarea id="aliases" name="aliases" rows="1" [ngModel]="draft().aliases.join(', ')" (change)="setAliases($any($event.target).value)"></textarea></div>
+    <div style="grid-column: 1 / -1">
+      <label for="food">Values from the US food database</label>
+      <div class="row"><input id="food" name="food" [(ngModel)]="foodSearch" (keydown.enter)="$event.preventDefault(); findFood()" /><button type="button" class="btn" (click)="findFood()">Search</button></div>
+      @if (foods().length) {
+        <div class="scroll" style="max-height: 170px; margin-top: 6px; border: 1px solid var(--divider)"><table class="table">
+          <tbody>
+            @for (food of foods(); track food.fdc_id) {
+              <tr [class.current]="food.fdc_id === draft().fdc_id"><td>{{ food.name }}</td><td class="num">{{ food.protein }} g protein</td><td class="num">{{ food.kcal }} kcal</td>
+                <td><button type="button" class="link" (click)="useFood(food)">Use</button></td></tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </div>
+    <div class="fields" style="grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr))">
+      @for (f of [['kcal', 'Energy, kcal'], ['protein_g', 'Protein, g'], ['carbs_g', 'Carbs, g'], ['fat_g', 'Fat, g'], ['grams_per_piece', 'One piece, g'], ['grams_per_ml', '1 ml weighs, g']]; track f[0]) {
+        <div><label [for]="f[0]">{{ f[1] }}</label><input [id]="f[0]" [name]="f[0]" type="number" min="0" step="any" [ngModel]="$any(draft())[f[0]]" (ngModelChange)="setNumber(f[0], $event)" /></div>
+      }
+    </div>
+    <div style="grid-column: 1 / -1" role="group" aria-label="Allergens"><span class="label">Allergens</span><div class="checks">
+      @for (a of lists.all().allergens; track a.key) { <label><input type="checkbox" [checked]="draft().allergens.includes(a.key)" (change)="toggleAllergen(a.key)" />{{ a.name }}</label> }
+    </div></div>
+    <div class="checks" style="grid-column: 1 / -1">
+      <label><input type="checkbox" [checked]="draft().contains_meat" (change)="set({ contains_meat: !draft().contains_meat })" />Contains meat or fish</label>
+      <label><input type="checkbox" [checked]="draft().is_pantry" (change)="set({ is_pantry: !draft().is_pantry })" />Always in the kitchen, does not count for "Few ingredients"</label>
+      <label><input type="checkbox" [checked]="draft().confirmed" (change)="set({ confirmed: !draft().confirmed })" />Confirmed</label>
+    </div>
+    <div class="actions" style="grid-column: 1 / -1; margin: 0">
+      @if (draft().id && auth.isAdmin()) { <button type="button" class="link" style="margin-right: auto" (click)="remove()">Delete</button> }
+      <button type="button" class="btn" (click)="dialog.close()">Cancel</button><button class="btn primary" [disabled]="!draft().name.trim()">Save</button>
+    </div>
+  </form>
+</dialog>
+<app-confirm />

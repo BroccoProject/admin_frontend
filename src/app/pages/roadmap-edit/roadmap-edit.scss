@@ -1,0 +1,46 @@
+.details { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+.missing { margin: 0 0 16px; }
+.editor { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0 16px; align-items: start; }
+.column { flex-direction: column; app-search { flex: none; } }
+.library { max-height: calc(100dvh - 330px); min-height: 240px; overflow: auto; border-top: 1px solid var(--divider); }
+
+li[cdkDrag], .cdk-drag { user-select: none; cursor: grab; }
+.library .cdk-drag, .stages .cdk-drag, .cdk-drag-preview {
+  display: grid; grid-template-columns: 14px 40px minmax(0, 1fr) 24px; gap: 4px 8px; align-items: center; background: var(--box);
+  .photo { width: 40px; height: 30px; }
+  .name { overflow-wrap: anywhere; }
+  b, small { display: block; font-size: 13px; line-height: 17px; font-weight: 600; }
+  small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--text-2); }
+  > app-icon { color: var(--text-2); }
+}
+.library .cdk-drag { padding: 4px 10px; border-bottom: 1px solid var(--divider); }
+.library .used { cursor: default; .photo, .name { opacity: 0.55; } > app-icon:last-child { color: var(--green); justify-self: center; } }
+
+.stages { display: grid; grid-template-columns: repeat(var(--count), minmax(210px, 1fr)); gap: 24px; padding-bottom: 4px; }
+section {
+  position: relative; display: flex; flex-direction: column; min-height: 230px; border: 1px solid var(--border); border-radius: 6px; background: var(--hover);
+  /* Shows the order from one stage to the next. */
+  + section::before { content: ''; position: absolute; left: -18px; top: 50%; width: 9px; height: 9px; border: solid var(--field-border); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  header { display: flex; align-items: center; padding: 4px; border-bottom: 1px solid var(--border); }
+  header input:not(:hover, :focus) { border-color: transparent; background: none; }
+  header input { font-weight: 700; }
+  ul { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+}
+.stages .cdk-drag, .cdk-drag-preview {
+  grid-template-columns: 14px 40px minmax(0, 1fr); padding: 6px; border: 1px solid var(--border); border-radius: 5px;
+  &.locked { border-color: var(--blue); }
+  .buttons { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 2px; margin: -2px 0 -3px; }
+}
+.free { padding: 6px; border: 1px dashed var(--border); border-radius: 5px; text-align: center; font-size: 12px; color: var(--text-2); }
+.cdk-drop-list-dragging { background: var(--selected); .free { display: none; } }
+.cdk-drag-placeholder { opacity: 0.35; }
+.cdk-drag-preview { box-shadow: 0 4px 14px #0f141a40; .buttons { display: none; } }
+.improve { margin: 14px 0 4px; }
+
+.checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 24px; small { display: block; padding-left: 21px; font-size: 12px; line-height: 16px; color: var(--text-2); } }
+
+@media (max-width: 900px) {
+  .editor { grid-template-columns: minmax(0, 1fr); > :last-child { order: -1; } }
+  .library { max-height: 300px; }
+}
+@media (max-width: 600px) { .details { grid-template-columns: minmax(0, 1fr); } .stages { grid-template-columns: repeat(var(--count), 240px); } .library .cdk-drag { grid-template-columns: 14px 40px minmax(0, 1fr) 34px; } }

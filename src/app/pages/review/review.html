@@ -1,0 +1,230 @@
+@if (quick()) {
+  <app-page-head title="Quick check" [crumbs]="[['Dashboard', '/dashboard'], ['Review', '/review']]">
+    <div class="segments" role="group" aria-label="Part">
+      <button [class.on]="part() === 'ingredients'" [attr.aria-pressed]="part() === 'ingredients'" (click)="part.set('ingredients')">1. Ingredients ({{ news().length }})</button><button [class.on]="part() === 'recipes'" [attr.aria-pressed]="part() === 'recipes'" (click)="part.set('recipes')">2. Recipes ({{ queue()?.length ?? 0 }})</button>
+    </div>
+  </app-page-head>
+  @if (part() === 'ingredients') {
+    <app-box title="New ingredients" [count]="news().length" [flush]="true" sub="Is our match the food that the page means? Every answer counts for all recipes. Enter confirms and goes to the next one.">
+      @if (news().length) {
+        <div class="scroll"><table class="table news">
+          <thead><tr><th>Page says</th><th>We use</th><th>Values from</th><th class="num">Energy</th><th class="num">Protein</th><th>Food group</th><th>Allergens</th><th>Recipes</th><th></th></tr></thead>
+          <tbody>
+            @for (n of news(); track n.id + n.key) {
+              <tr>
+                <td>@for (quote of n.quotes; track quote) { <q>{{ quote }}</q> }</td><td><b>{{ n.name }}</b>@if (n.alias) { <small>The same as '{{ n.alias }}'?</small> }</td>
+                <td>{{ n.matched_to || 'No values yet' }}</td><td class="num">{{ n.kcal === null ? '-' : n.kcal + ' kcal' }}</td><td class="num">{{ n.protein_g === null ? '-' : n.protein_g + ' g' }}</td>
+                <td>{{ n.food_group ? lists.name(n.food_group) : 'None yet' }}<small>{{ n.contains_meat ? 'With meat or fish' : 'No meat or fish' }}</small></td>
+                <td>{{ lists.join(n.allergens) }}</td><td><small>{{ n.recipes.join(', ') }}</small></td>
+                <td class="nowrap"><button class="btn" (click)="confirmNew(n)" [disabled]="busy()">{{ n.alias ? 'Yes, the same' : 'Confirm' }}</button>
+                  @if (n.alias) { <a class="link" [routerLink]="['/recipes', n.recipe_id]">Change</a> } @else { <a class="link" routerLink="/ingredients" [queryParams]="{ name: n.name }">Change</a> }</td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      } @else { <p class="empty">Every ingredient is confirmed. <button class="link" (click)="part.set('recipes')">Go to the recipes</button></p> }
+    </app-box>
+  } @else if (detail(); as d) {
+    <app-box [title]="d.recipe.data.title" [flush]="true">
+      <ng-container actions>
+        <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
+        <button class="btn" (click)="discard()" [disabled]="busy()">Skip this dish <kbd>S</kbd></button>
+        <button class="btn" (click)="decideLater()" [disabled]="busy() || (queue()?.length ?? 0) < 2">Next <kbd>N</kbd></button>
+        <button class="btn primary" (click)="publish([d.id])" [disabled]="busy() || blocked()">Publish <kbd>P</kbd></button>
+      </ng-container>
+      <ng-container *ngTemplateOutlet="alerts; context: { $implicit: d }" />
+      <div class="top">
+        <span class="photo">@if (d.recipe.data.image_url) {<img [src]="d.recipe.data.image_url" alt="Thumbnail" />}</span>
+        <div>
+          <ng-container *ngTemplateOutlet="facts; context: { $implicit: d }" />
+          @if (d.photos.length > 1) {
+            <div class="strip" role="group" aria-label="Other thumbnails">
+              @for (p of d.photos; track p.url; let n = $index) {
+                <button [class.on]="p.page === d.recipe.data.image_source_url" [attr.aria-pressed]="p.page === d.recipe.data.image_source_url" (click)="choosePhoto(n)" [disabled]="busy()" [title]="p.title" [attr.aria-label]="'Use ' + p.title"><span class="photo"><img [src]="p.url" alt="" loading="lazy" referrerpolicy="no-referrer" /></span></button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <div class="both">
+        <section><ng-container *ngTemplateOutlet="cards; context: { $implicit: d }" /></section>
+        <section><ng-container *ngTemplateOutlet="foods; context: { $implicit: d }" /></section>
+      </div>
+    </app-box>
+  } @else if (queue() && !queue()!.length) { <app-box title="Recipes"><p class="empty">Nothing to review. <a class="link" routerLink="/add">Add recipes</a></p></app-box> }
+} @else {
+<app-page-head title="Review">@if (queue()?.length) { <a class="btn primary" routerLink="/review/quick">Quick check</a> }</app-page-head>
+<div class="split" [class.full]="photos()">
+  <app-box title="Recipes" [count]="rows().length" [flush]="true">
+    @if (batch()) { <button actions class="btn primary" [disabled]="!selected().length || busy()" (click)="publish(selected())">Publish {{ selected().length || '' }}</button> }
+    <div class="tools">
+      <div class="segments" role="group" aria-label="Show">
+        @for (s of [['all', 'All', queue()?.length ?? 0], ['ready', 'Ready', ready()], ['check', 'To check', (queue()?.length ?? 0) - ready()]]; track s[0]) {
+          <button [class.on]="show() === s[0]" [attr.aria-pressed]="show() === s[0]" (click)="show.set($any(s[0]))">{{ s[1] }} ({{ s[2] }})</button>
+        }
+      </div>
+      <div class="segments" role="group" aria-label="View">
+        <button [class.on]="!photos()" [attr.aria-pressed]="!photos()" (click)="photos.set(false)">List</button><button [class.on]="photos()" [attr.aria-pressed]="photos()" (click)="photos.set(true)">Photos</button>
+      </div>
+    </div>
+    @if (queue() && !rows().length) { <p class="empty">Nothing to review. <a class="link" routerLink="/add">Add recipes</a></p> }
+    @if (photos()) {
+      <div class="grid">
+        @for (q of rows(); track q.id) {
+          <figure>
+            <button (click)="choose(q.id)" [attr.aria-label]="'Open ' + q.title"><span class="photo">@if (q.image_url) {<img [src]="q.image_url" alt="" loading="lazy" />}</span></button>
+            <figcaption>@if (batch()) { <input type="checkbox" [disabled]="q.state !== 'ready'" [checked]="selected().includes(q.id)" (change)="select(q.id)" [attr.aria-label]="'Select ' + q.title" /> }{{ q.title }}</figcaption>
+          </figure>
+        }
+      </div>
+    } @else if (rows().length) {
+      <table class="table">
+        <thead><tr>@if (batch()) { <th class="tick"></th> }<th>Dish</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (q of rows(); track q.id) {
+            <tr class="open" [class.current]="q.id === detail()?.id" (click)="choose(q.id)">
+              @if (batch()) { <td class="tick" (click)="$event.stopPropagation()"><input type="checkbox" [disabled]="q.state !== 'ready'" [checked]="selected().includes(q.id)" (change)="select(q.id)" [attr.aria-label]="'Select ' + q.title" /></td> }
+              <td><span class="dish"><span class="photo">@if (q.image_url) {<img [src]="q.image_url" alt="" loading="lazy" />}</span><button class="link">{{ q.title }}</button></span></td>
+              <td class="nowrap">@if (q.problems) { <app-status kind="warn">{{ q.problems }} {{ q.problems === 1 ? 'problem' : 'problems' }}</app-status> } @else { <app-state state="ready" /> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-box>
+
+  @if (!photos() && detail(); as d) {
+    <app-box [title]="d.recipe.data.title" [flush]="true">
+      <ng-container actions>
+        <button class="btn" (click)="discard()" [disabled]="busy()">Discard</button>
+        <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
+        <button class="btn primary" (click)="publish([d.id])" [disabled]="busy() || blocked()">Publish and next</button>
+      </ng-container>
+      <ng-container *ngTemplateOutlet="alerts; context: { $implicit: d }" />
+      <div class="top">
+        <span class="photo">@if (d.recipe.data.image_url) {<img [src]="d.recipe.data.image_url" alt="Thumbnail" />}</span>
+        <ng-container *ngTemplateOutlet="facts; context: { $implicit: d }" />
+      </div>
+      <div class="tabs" role="tablist">
+        @for (t of tabs; track t[0]) { <button role="tab" [class.on]="tab() === t[0]" [attr.aria-selected]="tab() === t[0]" (click)="tab.set(t[0])">{{ t[1] }}</button> }
+      </div>
+      @switch (tab()) {
+        @case ('cards') {
+          <ng-container *ngTemplateOutlet="cards; context: { $implicit: d }" />
+        }
+        @case ('ingredients') {
+          <ng-container *ngTemplateOutlet="foods; context: { $implicit: d }" />
+        }
+        @case ('checks') {
+          <div class="scroll"><table class="table">
+            <thead><tr><th>Check</th><th>Done by</th><th>Result</th></tr></thead>
+            <tbody>
+              @for (c of d.checks; track c.text) {
+                <tr><td>{{ c.text }}@if (c.problem || c.skipped) { <small>{{ c.problem || c.skipped }}</small> }</td><td>{{ c.by }}</td><td class="nowrap">@if (c.skipped) { <app-status kind="off">Not checked</app-status> } @else if (c.ok) { <app-status kind="ok">Passed</app-status> } @else { <app-status kind="warn">Problem</app-status> }</td></tr>
+              }
+              <tr><td>The thumbnail shows this dish</td><td>You</td><td><app-status kind="wait">Yours to check</app-status></td></tr>
+            </tbody>
+          </table></div>
+        }
+        @case ('photo') {
+          <div class="grid" style="padding-top: 14px">
+            @for (p of d.photos; track p.url; let n = $index) {
+              <figure>
+                <button [class.on]="p.page === d.recipe.data.image_source_url" [attr.aria-pressed]="p.page === d.recipe.data.image_source_url" (click)="choosePhoto(n)" [disabled]="busy()" [attr.aria-label]="'Use ' + p.title"><span class="photo"><img [src]="p.url" alt="" loading="lazy" referrerpolicy="no-referrer" /></span></button>
+                <figcaption><small class="hint">{{ p.title }}<br />{{ p.credit }}, {{ p.license }}</small></figcaption>
+              </figure>
+            }
+          </div>
+          <p class="pad hint" style="padding-top: 0">Only photos from Wikimedia Commons that are the uploader's own or have a checked licence.</p>
+          <form class="row" (ngSubmit)="findPhotos()">
+            <input name="words" [ngModel]="words()" (ngModelChange)="words.set($event)" aria-label="Words to search photos with" /><button class="btn" [disabled]="busy() || words().trim().length < 2">Search again</button>
+            <label class="btn upload">Upload your own<input #file type="file" accept="image/*" (change)="upload(file)" /></label>
+          </form>
+        }
+      }
+    </app-box>
+  }
+</div>
+}
+<app-confirm />
+
+<ng-template #alerts let-d>
+      @for (p of open(); track p.key) {
+        <div class="alert warn">
+          <app-status kind="warn">{{ p.text }}</app-status>
+          @if (p.fixable) { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
+          @if (p.check === 'estimate') { <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Change</a> }
+          <button class="btn" (click)="solve(p.key)" [disabled]="busy()">{{ p.alias ? 'Yes, it is the same' : p.check === 'estimate' ? 'Confirm' : 'It is fine' }}</button>
+        </div>
+      }
+      @for (c of failed(); track c.key) {
+        <div class="alert warn">
+          <app-status kind="warn">{{ c.problem }}</app-status>
+          @if (c.key === 'confirmed' && !quick()) { <button class="btn" (click)="confirmIngredients(ids())" [disabled]="busy()">Confirm</button> }
+          @if (c.key === 'confirmed') { <button class="btn" (click)="quick() ? part.set('ingredients') : tab.set('ingredients')">Look at them</button> }
+          @else if (c.key === 'photo' && !quick()) { <button class="btn" (click)="tab.set('photo')">Choose a thumbnail</button> }
+          @else if (c.key === 'photo') { <a class="btn" routerLink="/review" [queryParams]="{ item: d.id, tab: 'photo' }">Choose a thumbnail</a> }
+          @else {
+            @if (c.key === 'used' || c.key === 'allergens') { <button class="btn" (click)="fix()" [disabled]="busy()">Fix with AI</button> }
+            <a class="btn" [routerLink]="['/recipes', d.recipe.id]">Edit</a>
+          }
+        </div>
+      }
+</ng-template>
+<ng-template #facts let-d>
+        <dl class="kv three">
+          <div><dt>Protein</dt><dd>{{ d.recipe.calculated.protein_g === null ? '-' : d.recipe.calculated.protein_g + ' g' }}@if (d.base.protein != null) {&ngsp;<span class="hint">(page: {{ d.base.protein | number: '1.0-0' }} g)</span> }</dd></div>
+          <div><dt>Energy</dt><dd>{{ d.recipe.calculated.kcal === null ? '-' : d.recipe.calculated.kcal + ' kcal' }}@if (d.base.kcal) {&ngsp;<span class="hint">(page: {{ d.base.kcal | number: '1.0-0' }} kcal)</span> }</dd></div>
+          <div><dt>Time and portions</dt><dd>{{ d.recipe.data.duration_minutes ?? '-' }} min@if (d.page_minutes) {&ngsp;<span class="hint">(page: {{ d.page_minutes }} min, without the waiting)</span> }, {{ d.recipe.data.servings ?? '-' }} portions</dd></div>
+          <div><dt>Base recipe</dt><dd>@if (d.base.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="d.base.url">{{ d.base.site }}</a> } @else { Pasted text }</dd></div>
+          <div><dt>Compared with</dt><dd>@for (o of d.others; track o.url) { <a class="link" target="_blank" rel="noopener noreferrer" [href]="o.url">{{ o.site }}</a>@if (!$last) {, } }</dd></div>
+          <div><dt>Options</dt><dd>{{ lists.join(d.recipe.calculated.options) }}</dd></div>
+          <div class="wide"><dt>Videos</dt>
+            @for (v of d.recipe.data.videos; track v.youtube_id) {
+              <dd><a class="link" target="_blank" rel="noopener noreferrer" [href]="'https://www.youtube.com/watch?v=' + v.youtube_id">{{ v.title }}</a>&ngsp;<span class="hint">by {{ v.channel }}</span></dd>
+            } @empty { <dd>None</dd> }
+          </div>
+        </dl>
+</ng-template>
+<ng-template #cards let-d>
+          <div class="scroll"><table class="table cards">
+            <thead><tr><th>Page says</th><th>Our card</th><th>Done when</th></tr></thead>
+            <tbody>
+              @for (c of d.cards; track $index) {
+                <tr>
+                  <td>@for (quote of c.quotes; track quote) { <q>{{ quote }}</q> } @empty { <small>Written by hand</small> }@for (line of c.original; track line) { <small>Original: {{ line }}</small> }</td>
+                  <td><b>{{ $index + 1 }}. {{ c.title }}</b><br />{{ c.instruction }}@if (c.ingredients.length) { <small>Shows: {{ needs(c.ingredients) }}</small> }</td>
+                  <td>@if (c.done_when) { {{ c.done_when }}@if (c.done_from) { <small>From: {{ c.done_from }}</small> } } @else { <small>Not on the page, left empty</small> }</td>
+                </tr>
+              }
+            </tbody>
+          </table></div>
+          <form class="row" (ngSubmit)="change()">
+            <input name="wish" [ngModel]="wish()" (ngModelChange)="wish.set($event)" maxlength="1000" placeholder="Tell AI what to change in the cards" aria-label="Tell AI what to change in the cards" />
+            <button class="btn" [disabled]="busy() || wish().trim().length < 3">Write again</button>
+          </form>
+</ng-template>
+<ng-template #foods let-d>
+          <div class="scroll"><table class="table">
+            <thead><tr><th>Page says</th><th>Ingredient</th>@if (!quick()) { <th>Matched to</th> }<th class="num">Amount</th><th class="num">Weight</th><th class="num">Protein</th>@if (!quick()) { <th>Allergens</th><th></th> }</tr></thead>
+            <tbody>
+              @for (i of d.ingredients; track i.id) {
+                <tr>
+                  <td>@for (quote of i.quotes; track quote) { <q>{{ quote }}</q> }@for (line of i.original; track line) { <small>Original: {{ line }}</small> }</td><td>{{ i.name }}@if (quick() && i.allergens.length) { <small>{{ lists.join(i.allergens) }}</small> }</td>@if (!quick()) { <td>{{ i.matched_to || 'No values yet' }}</td> }
+                  <td class="num">{{ amount(i.amount, i.unit) || '-' }}</td><td class="num">{{ i.grams === null ? '-' : i.grams + ' g' }}</td>
+                  <td class="num">{{ i.protein_g === null ? '-' : i.protein_g + ' g' }}</td>
+                  @if (!quick()) {
+                    <td>{{ lists.join(i.allergens) }}</td>
+                    <td class="nowrap">@if (i.confirmed) { <app-status kind="ok">Confirmed</app-status> } @else { <button class="link" (click)="confirmIngredients([i.id])" [disabled]="busy()">Confirm</button> }</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table></div>
+          @if (unconfirmed().length && !quick()) {
+            <div class="pad actions">
+              @if (unconfirmed().length > 1) { <button class="btn" (click)="confirmIngredients(ids())" [disabled]="busy()">Confirm these {{ unconfirmed().length }}</button> }
+              <span class="hint">You confirm each ingredient once, then it counts for all recipes. To change one, open <a class="link" routerLink="/ingredients">Ingredients</a>.</span>
+            </div>
+          }
+</ng-template>

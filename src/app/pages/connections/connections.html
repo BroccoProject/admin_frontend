@@ -1,0 +1,77 @@
+<app-page-head title="Connections and limits" />
+<app-box title="Connections" [count]="connections().length" [flush]="true" sub="Nothing here costs extra. Claude runs through the program on this computer and your normal plan.">
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Service</th><th>Used for</th><th>Cost</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      @for (item of connections(); track item.key) {
+        <tr>
+          <td class="nowrap">{{ item.name }}@if (item.chosen) { <small>Writes the text now</small> }</td>
+          <td class="long">{{ item.used_for }}</td>
+          <td>{{ item.cost }}</td>
+          <td>
+            @if (testing() === item.key) { <app-status kind="run">Testing</app-status> }
+            @else if (item.test_ok === null) { <app-status kind="off">Not tested</app-status> }
+            @else if (item.test_ok) { <app-status kind="ok">Connected</app-status><small>{{ item.test_message }}, {{ item.tested_at | date: 'd MMM, HH:mm' }}</small> }
+            @else { <app-status kind="error">Not connected</app-status><small>{{ item.test_message }}</small> }
+          </td>
+          <td class="nowrap">
+            <button class="link" (click)="test(item)" [disabled]="!auth.isAdmin() || !!testing()">Test</button>
+            <button class="link" (click)="open(item)" [disabled]="!auth.isAdmin()">Change</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table></div>
+</app-box>
+@if (settings(); as s) {
+  <app-box title="Limits">
+    <fieldset class="settings" [disabled]="!auth.isAdmin()">
+      <label for="service">Text is written by</label>
+      <select id="service" [ngModel]="s.text_service" (ngModelChange)="save({ text_service: $event })">
+        @for (item of writers(); track item.key) { <option [value]="item.key">{{ item.name }}</option> }
+      </select>
+      <label for="limit">When the Claude limit is reached</label>
+      <select id="limit" [ngModel]="s.at_limit" (ngModelChange)="save({ at_limit: $event })">
+        <option value="wait">Wait and continue later</option><option value="local">Continue with Ollama</option>
+      </select>
+      <label for="day">Recipes per day</label>
+      <input id="day" type="number" min="1" max="10000" [ngModel]="s.recipes_per_day" (change)="save({ recipes_per_day: number($event) })" />
+      <label for="site">Most recipes from one website</label>
+      <input id="site" type="number" min="1" max="1000" [ngModel]="s.recipes_per_site" (change)="save({ recipes_per_site: number($event) })" />
+      <label for="target">Recipes wanted for each option</label>
+      <input id="target" type="number" min="1" max="1000" [ngModel]="s.target_per_option" (change)="save({ target_per_option: number($event) })" />
+      <label for="batch">Publish several recipes at once</label>
+      <input id="batch" type="checkbox" [ngModel]="s.batch_publishing" (ngModelChange)="save({ batch_publishing: $event })" />
+    </fieldset>
+    <p class="hint" style="margin-top: 8px">Check the first 50 recipes one by one before you turn on publishing several at once.@if (trust(); as t) { So far {{ t.changed }} of {{ t.published }} published recipes needed a change. }</p>
+  </app-box>
+}
+<dialog #dialog aria-labelledby="connection-title" (close)="editing.set(null)">
+  @if (editing(); as item) {
+    <form (ngSubmit)="saveConnection()" class="fields">
+      <h2 id="connection-title" style="grid-column: 1 / -1">{{ item.name }}</h2>
+      @if (item.fields.includes('base_url')) {
+        <div><label for="url">Address</label><input id="url" name="url" [(ngModel)]="form.base_url" /></div>
+      }
+      @if (item.fields.includes('model')) {
+        <div><label for="model">Model</label><input id="model" name="model" [(ngModel)]="form.model" /></div>
+      }
+      @if (item.fields.includes('secret')) {
+        <div>
+          <label for="secret">Key</label>
+          <input id="secret" name="secret" type="password" autocomplete="off" [(ngModel)]="form.secret" [placeholder]="item.has_secret ? 'Saved. Enter a new one to replace it' : ''" />
+        </div>
+      }
+      @if (item.fields.includes('workflow')) {
+        <div style="grid-column: 1 / -1">
+          <label for="workflow">Workflow</label>
+          <p class="hint" id="workflow-hint">In ComfyUI, write {{ '{prompt}' }} into the prompt field. Then choose File, Export Workflow (API), open that file and paste all of it here.</p>
+          <textarea id="workflow" name="workflow" class="url" rows="5" aria-describedby="workflow-hint" spellcheck="false" style="field-sizing: fixed" [(ngModel)]="form.workflow" [placeholder]="item.has_workflow ? 'Saved. Paste a new one to replace it' : ''"></textarea>
+        </div>
+      }
+      <div class="actions" style="grid-column: 1 / -1; margin: 0">
+        <button type="button" class="btn" (click)="dialog.close()">Cancel</button><button class="btn primary">Save and test</button>
+      </div>
+    </form>
+  }
+</dialog>

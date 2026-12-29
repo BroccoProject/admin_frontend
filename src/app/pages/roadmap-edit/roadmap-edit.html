@@ -1,0 +1,96 @@
+@if (data(); as d) {
+  <app-page-head [title]="d.title || 'No name'" [crumbs]="[['Dashboard', '/dashboard'], ['Roadmaps', '/roadmaps']]">
+    @if (dirty()) { <app-status kind="wait">Not saved</app-status> }
+    @if (detail()!.status === 'published') { <button class="btn" (click)="publish(false)">Unpublish</button> }
+    @else { <button class="btn" (click)="publish(true)" [disabled]="blocked()" [title]="blocked() ? 'See the checks below' : ''">Publish</button> }
+    <button class="btn primary" (click)="save()" [disabled]="!dirty() || !d.title.trim()">Save</button>
+  </app-page-head>
+
+  <app-box title="Details">
+    <div class="fields details">
+      <div><label for="title">Name</label><input id="title" maxlength="60" [ngModel]="d.title" (ngModelChange)="set({ title: $event })" /></div>
+      <div><label for="goal">Goal</label><input id="goal" maxlength="160" [ngModel]="d.goal" (ngModelChange)="set({ goal: $event })" /></div>
+      <div><span class="label">Status</span>@if (detail()!.status === 'published') { <app-status kind="ok">Published</app-status> } @else { <app-status kind="off">Draft</app-status> }</div>
+    </div>
+  </app-box>
+
+  @if (missing().length) {
+    <div class="alert missing">
+      <app-status kind="off">AI would add {{ missing().join(', ') }}, but {{ missing().length === 1 ? 'it is' : 'they are' }} not in your recipes yet.</app-status>
+      <span class="actions"><a class="btn" routerLink="/add" [queryParams]="{ names: missing().join('\n') }">Add {{ missing().length === 1 ? 'it' : 'them' }}</a>
+      <button class="icon-btn" (click)="missing.set([])" aria-label="Hide this message"><app-icon name="close" /></button></span>
+    </div>
+  }
+
+  <div class="editor" cdkDropListGroup>
+    <app-box title="Library" [count]="found()" [flush]="true">
+      <div class="tools column">
+        <app-search label="Find dishes" [(value)]="search" />
+        <select aria-label="Option" [(ngModel)]="option">
+          <option value="">Any option</option>
+          @for (group of lists.all().option_groups; track group.name) {
+            <optgroup [label]="group.name">@for (o of group.options; track o.key) { <option [value]="o.key">{{ o.name }}</option> }</optgroup>
+          }
+        </select>
+      </div>
+      <ul class="library" cdkDropList cdkDropListData="library" cdkDropListSortingDisabled [cdkDropListEnterPredicate]="$any(accepts)">
+        @for (dish of library(); track dish.id) {
+          <li cdkDrag [cdkDragData]="dish.id" [cdkDragDisabled]="used().has(dish.id)" [cdkDragStartDelay]="{ touch: 250, mouse: 0 }" [class.used]="used().has(dish.id)">
+            <app-icon name="grip" [size]="14" />
+            <span class="photo">@if (dish.image_url) {<img [src]="dish.image_url" alt="" loading="lazy" draggable="false" />}</span>
+            <span class="name"><b>{{ dish.title }}</b><small>{{ dish.duration_minutes ?? '-' }} min, {{ lists.name(dish.difficulty_level).toLowerCase() }}@if (dish.status === 'draft') {, draft }</small></span>
+            @if (used().has(dish.id)) { <app-icon name="ok" [size]="14" /> }
+            @else { <button class="icon-btn" (click)="add(dish.id)" [disabled]="room() < 0" [attr.aria-label]="'Add ' + dish.title" title="Add to the first stage with room"><app-icon name="plus" [size]="14" /></button> }
+          </li>
+        } @empty { <li class="empty">No recipes found</li> }
+      </ul>
+      @if (found() > library().length) { <p class="pad hint">Showing {{ library().length }}. Search to see others.</p> }
+    </app-box>
+
+    <div>
+      <app-box title="Stages" [count]="d.stages.length" sub="One dish of each stage finishes the roadmap, all dishes make it gold.">
+        @if (d.stages.length < 5) { <button actions class="btn" (click)="addStage()">Add stage</button> }
+        <div class="scroll"><div class="stages" [style.--count]="d.stages.length">
+          @for (stage of stages(); track $index; let i = $index) {
+            <section [attr.aria-label]="stage.name || 'Stage ' + (i + 1)">
+              <header>
+                <input [ngModel]="stage.name" (ngModelChange)="rename(i, $event)" maxlength="40" [placeholder]="'Name of stage ' + (i + 1)" [attr.aria-label]="'Name of stage ' + (i + 1)" />
+                @if (d.stages.length > 3) { <button class="icon-btn" (click)="removeStage(i)" [attr.aria-label]="'Remove stage ' + (i + 1)" title="Remove stage"><app-icon name="close" [size]="14" /></button> }
+              </header>
+              <ul cdkDropList [cdkDropListData]="i" [cdkDropListEnterPredicate]="$any(accepts)" (cdkDropListDropped)="drop($event)">
+                @for (dish of stage.rows; track dish.id) {
+                  <li cdkDrag [cdkDragData]="dish.id" [cdkDragStartDelay]="{ touch: 250, mouse: 0 }" [class.locked]="locked().includes(dish.id)">
+                    <app-icon name="grip" [size]="14" />
+                    <span class="photo">@if (dish.image_url) {<img [src]="dish.image_url" alt="" draggable="false" />}</span>
+                    <span class="name"><b>{{ dish.title }}</b><small>{{ dish.duration_minutes ?? '-' }} min, {{ lists.name(dish.difficulty_level).toLowerCase() }}@if (dish.status === 'draft') {, draft }</small></span>
+                    <span class="buttons">
+                      <button class="icon-btn" (click)="move(dish.id, i, i - 1)" [disabled]="!i || d.stages[i - 1].dishes.length === full" [attr.aria-label]="'Move ' + dish.title + ' one stage earlier'" title="One stage earlier"><app-icon name="left" [size]="14" /></button>
+                      <button class="icon-btn" (click)="move(dish.id, i, i + 1)" [disabled]="i === d.stages.length - 1 || d.stages[i + 1].dishes.length === full" [attr.aria-label]="'Move ' + dish.title + ' one stage later'" title="One stage later"><app-icon name="right" [size]="14" /></button>
+                      <button class="icon-btn" [class.on]="locked().includes(dish.id)" [attr.aria-pressed]="locked().includes(dish.id)" (click)="toggleLock(dish.id)" [attr.aria-label]="'Lock ' + dish.title" [title]="locked().includes(dish.id) ? 'Locked: AI does not replace it' : 'Lock, so AI does not replace it'"><app-icon [name]="locked().includes(dish.id) ? 'lock' : 'unlock'" [size]="14" /></button>
+                      <button class="icon-btn" (click)="remove(dish.id)" [attr.aria-label]="'Remove ' + dish.title" title="Remove"><app-icon name="close" [size]="14" /></button>
+                    </span>
+                  </li>
+                }
+                @if (stage.dishes.length < full) { <li class="free">Drop a dish here</li> }
+              </ul>
+            </section>
+          }
+        </div></div>
+        <form class="row improve" (ngSubmit)="improve()">
+          <input name="wish" [(ngModel)]="wish" maxlength="300" placeholder="What should be better? You can leave this empty" aria-label="What AI should improve" autocomplete="off" />
+          <button class="btn" [disabled]="busy()">{{ busy() ? 'AI is working' : 'Improve with AI' }}</button>
+        </form>
+        <p class="hint">AI may replace every dish that is not locked. You see the result first, and nothing is saved until you save it.</p>
+      </app-box>
+      <app-box title="Checks" [count]="passed() + ' of ' + checks().length + ' passed'">
+        <ul class="checklist">
+          @for (check of checks(); track check.key) {
+            <li><app-status class="plain" [kind]="check.ok ? 'ok' : check.needed ? 'error' : 'warn'">{{ check.ok ? check.text : check.problem }}</app-status>@if (!check.ok) { <small>{{ check.needed ? 'Needed to publish' : 'Only advice' }}</small> }</li>
+          }
+        </ul>
+      </app-box>
+      @if (auth.isAdmin()) { <button class="link" (click)="delete()">Delete this roadmap</button> }
+    </div>
+  </div>
+}
+<app-confirm />

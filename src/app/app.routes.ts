@@ -1,74 +1,43 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './guards/auth.guard';
 import { adminGuard } from './guards/admin.guard';
+import { authGuard, signedInGuard } from './guards/auth.guard';
+import type { RecipeEditPage } from './pages/recipe-edit/recipe-edit';
+import type { RoadmapEditPage } from './pages/roadmap-edit/roadmap-edit';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: 'login', title: 'Sign in', loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage) },
+  { path: 'register', title: 'Create account', loadComponent: () => import('./pages/register/register').then((m) => m.RegisterPage) },
+  { path: 'auth/pending', title: 'Access', loadComponent: () => import('./pages/auth-pending/auth-pending').then((m) => m.AuthPendingPage) },
   {
-    path: 'login',
-    loadComponent: () => import('./pages/login/login').then(m => m.LoginPage),
+    path: 'auth/confirm', title: 'Confirm your address', canActivate: [signedInGuard],
+    loadComponent: () => import('./pages/confirm-email/confirm-email').then((m) => m.ConfirmEmailPage),
   },
+  { path: 'forbidden', title: 'No access', loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.ForbiddenPage) },
   {
-    path: 'register',
-    loadComponent: () => import('./pages/register/register').then(m => m.RegisterPage),
-  },
-  {
-    path: 'auth/pending',
-    loadComponent: () => import('./pages/auth-pending/auth-pending').then(m => m.AuthPendingPage),
-  },
-  {
-    path: 'dashboard',
-    loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardPage),
+    path: '',
     canActivate: [authGuard],
-  },
-  {
-    path: 'recipes/create',
-    loadComponent: () => import('./pages/recipe-create/recipe-create').then(m => m.RecipeCreatePage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'recipes/:id/edit',
-    loadComponent: () => import('./pages/recipe-edit/recipe-edit').then(m => m.RecipeEditPage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'recipes/:id',
-    loadComponent: () => import('./pages/recipe-view/recipe-view').then(m => m.RecipeViewPage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'recipes',
-    loadComponent: () => import('./pages/recipes/recipes').then(m => m.RecipesPage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'categories/create',
-    loadComponent: () => import('./pages/category-create/category-create').then(m => m.CategoryCreatePage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'categories/:id/edit',
-    loadComponent: () => import('./pages/category-edit/category-edit').then(m => m.CategoryEditPage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'categories',
-    loadComponent: () => import('./pages/categories/categories').then(m => m.CategoriesPage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'access-requests',
-    loadComponent: () => import('./pages/access-requests/access-requests').then(m => m.AccessRequestsPage),
-    canActivate: [authGuard, adminGuard],
-  },
-  {
-    path: 'profile',
-    loadComponent: () => import('./pages/profile/profile').then(m => m.ProfilePage),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'forbidden',
-    loadComponent: () => import('./pages/forbidden/forbidden').then(m => m.ForbiddenPage),
+    children: [
+      { path: 'dashboard', title: 'Dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage) },
+      { path: 'add', title: 'Add recipes', loadComponent: () => import('./pages/add/add').then((m) => m.AddPage) },
+      { path: 'review', title: 'Review', loadComponent: () => import('./pages/review/review').then((m) => m.ReviewPage) },
+      { path: 'review/quick', title: 'Quick check', data: { quick: true }, loadComponent: () => import('./pages/review/review').then((m) => m.ReviewPage) },
+      { path: 'recipes', title: 'All recipes', loadComponent: () => import('./pages/recipes/recipes').then((m) => m.RecipesPage) },
+      {
+        path: 'recipes/:id', title: 'Recipe', canDeactivate: [(page: RecipeEditPage) => page.canLeave()],
+        loadComponent: () => import('./pages/recipe-edit/recipe-edit').then((m) => m.RecipeEditPage),
+      },
+      { path: 'recipes/:id/photos', title: 'Step photos', loadComponent: () => import('./pages/step-photos/step-photos').then((m) => m.StepPhotosPage) },
+      { path: 'roadmaps', title: 'Roadmaps', loadComponent: () => import('./pages/roadmaps/roadmaps').then((m) => m.RoadmapsPage) },
+      {
+        path: 'roadmaps/:id', title: 'Roadmap', canDeactivate: [(page: RoadmapEditPage) => page.canLeave()],
+        loadComponent: () => import('./pages/roadmap-edit/roadmap-edit').then((m) => m.RoadmapEditPage),
+      },
+      { path: 'ingredients', title: 'Ingredients', loadComponent: () => import('./pages/ingredients/ingredients').then((m) => m.IngredientsPage) },
+      { path: 'techniques', title: 'Techniques', loadComponent: () => import('./pages/techniques/techniques').then((m) => m.TechniquesPage) },
+      { path: 'connections', title: 'Connections and limits', loadComponent: () => import('./pages/connections/connections').then((m) => m.ConnectionsPage) },
+      { path: 'team', title: 'Team', canActivate: [adminGuard], loadComponent: () => import('./pages/team/team').then((m) => m.TeamPage) },
+    ],
   },
   { path: '**', redirectTo: 'dashboard' },
 ];

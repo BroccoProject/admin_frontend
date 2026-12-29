@@ -1,0 +1,37 @@
+<app-page-head title="Team" />
+<app-box title="Access requests" [count]="requests().length" [flush]="true">
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Email</th><th>Message</th><th>Asked on</th><th></th></tr></thead>
+    <tbody>
+      @for (request of requests(); track request.id) {
+        <tr>
+          <td>{{ request.email }}</td><td>{{ request.message || '-' }}</td><td class="nowrap">{{ request.created_at | date: 'd MMM y, HH:mm' }}</td>
+          <td class="nowrap">
+            <button class="link" (click)="decide(request, true)">Approve</button><button class="link" (click)="decide(request, false)">Reject</button>
+          </td>
+        </tr>
+      } @empty { <tr><td colspan="4" class="empty">Nobody is waiting</td></tr> }
+    </tbody>
+  </table></div>
+</app-box>
+<app-box title="Members" [count]="members().length" [flush]="true" sub="Editors can add and publish recipes. Admins can also change connections and this list.">
+  <div class="scroll"><table class="table">
+    <thead><tr><th>Email</th><th>Role</th><th>Member since</th><th></th></tr></thead>
+    <tbody>
+      @for (member of members(); track member.id) {
+        <tr>
+          <td>{{ member.email }}@if (!member.email_confirmed) {&ngsp;<span class="hint">(address not confirmed)</span> }</td>
+          <td>
+            <select [ngModel]="member.role" (ngModelChange)="setRole(member, $event)" [disabled]="member.email === me()" [attr.aria-label]="'Role of ' + member.email">
+              @if (member.role === 'viewer') { <option value="viewer" disabled>No access</option> }
+              <option value="editor">Editor</option><option value="admin">Admin</option>
+            </select>
+          </td>
+          <td class="nowrap">{{ member.created_at | date: 'd MMM y' }}</td>
+          <td><button class="link" (click)="remove(member)" [disabled]="member.email === me()">Remove</button></td>
+        </tr>
+      }
+    </tbody>
+  </table></div>
+</app-box>
+<app-confirm #confirm />

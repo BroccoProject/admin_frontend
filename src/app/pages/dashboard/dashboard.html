@@ -1,53 +1,49 @@
-@if (authService.isViewer()) {
-  <app-auth-pending></app-auth-pending>
-} @else {
-<div class="dash-root page-enter">
-
-  <div class="dash-info">
-    <div class="info-icon">
-      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    </div>
-    <span class="info-text">Changes made here are reflected immediately in the mobile app. Use the sidebar to navigate.</span>
+<app-page-head title="Dashboard" [crumbs]="null"><a class="btn" routerLink="/review">Open review</a><a class="btn primary" routerLink="/add">Add recipes</a></app-page-head>
+@if (overview(); as o) {
+  <app-box title="Overview">
+    <dl class="kv">
+      <div><dt>Ready to publish</dt><dd><a class="link big" routerLink="/review">{{ ready() }}</a></dd></div>
+      <div><dt>Needs a check</dt><dd><a class="link big" routerLink="/review">{{ queue().length - ready() }}</a></dd></div>
+      <div><dt>Unconfirmed ingredients</dt><dd><a class="link big" routerLink="/ingredients">{{ o.unconfirmed }}</a></dd></div>
+      <div><dt>Published recipes</dt><dd><a class="link big" routerLink="/recipes" [queryParams]="{ status: 'published' }">{{ o.published }}</a></dd></div>
+    </dl>
+  </app-box>
+  <div class="two">
+    <app-box title="Library coverage" [count]="coverage().length" [flush]="true" [sub]="'Target: ' + target() + ' published recipes for each option. ' + low() + ' below target.'">
+      <div class="scroll"><table class="table">
+        <thead><tr><th appSort="name" [by]="sorting">Option</th><th appSort="count" [by]="sorting" class="num">Recipes</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (row of coverage(); track row.key) {
+            <tr>
+              <td><a class="link" routerLink="/recipes" [queryParams]="{ option: row.key }">{{ row.name }}</a></td>
+              <td class="num">{{ row.count }}</td>
+              <td>
+                @if (row.count < target()) { <app-status kind="warn">{{ target() - row.count }} below target</app-status> }
+                @else { <app-status kind="ok">On target</app-status> }
+              </td>
+              <td><a class="link nowrap" routerLink="/add" [queryParams]="{ option: row.key }" [attr.aria-label]="'Add dishes for ' + row.name">Add dishes</a></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    </app-box>
+    <app-box title="Recent runs" [count]="runs().length" [flush]="true">
+      @if (runs().length) {
+        <div class="scroll"><table class="table">
+          <thead><tr><th>Run</th><th>Started</th><th class="num">Ready</th><th class="num">To check</th><th class="num">Failed</th><th>Status</th></tr></thead>
+          <tbody>
+            @for (r of runs(); track r.id) {
+              <tr>
+                <td><a class="link" routerLink="/add" [queryParams]="{ run: r.id }">{{ r.name }}</a></td><td class="nowrap">{{ r.created_at | date: 'd MMM, HH:mm' }}</td>
+                <td class="num">{{ r.counts.ready ?? 0 }}</td><td class="num">{{ r.counts.check ?? 0 }}</td><td class="num">{{ r.counts.failed ?? 0 }}</td>
+                <td class="nowrap">
+                  @if (r.paused && r.running) { <app-status kind="wait">Paused</app-status> } @else if (r.running) { <app-status kind="run">Running</app-status> } @else { <app-status kind="ok">Finished</app-status> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      } @else { <p class="empty">No runs yet</p> }
+    </app-box>
   </div>
-
-  <div class="dash-greeting">
-    @if (currentUser(); as user) {
-      <div class="greeting-text">
-        <span class="greeting-hi">Welcome back,</span>
-        <span class="greeting-name">{{ user.email.split('@')[0] }}</span>
-      </div>
-      <span class="role-chip" [attr.data-role]="user.role">{{ user.role }}</span>
-    }
-  </div>
-
-  <div class="dash-stats">
-    <a routerLink="/recipes" class="stat-card">
-      <div class="stat-icon">
-        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      </div>
-      <span class="stat-label">Recipes</span>
-      <p class="stat-desc">Manage and catalog all recipes in the application. Browse, search, filter, edit, or delete existing recipes. You can also run the agent-based recipe parser to automatically import and parse recipe data from external URLs.</p>
-      <span class="stat-cta">Browse Recipes &rarr;</span>
-    </a>
-
-    <a routerLink="/categories" class="stat-card">
-      <div class="stat-icon">
-        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      </div>
-      <span class="stat-label">Categories</span>
-      <p class="stat-desc">Organize your recipe collection into structural categories. Configure unlock costs in stars, manage descriptions, define category areas and types, and track the total number of roadmap nodes associated with each category.</p>
-      <span class="stat-cta">Browse Categories &rarr;</span>
-    </a>
-
-    <a routerLink="/access-requests" class="stat-card">
-      <div class="stat-icon">
-        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      </div>
-      <span class="stat-label">Access &amp; Team</span>
-      <p class="stat-desc">Control user registrations and permissions. Review pending system access requests from viewers, promote or demote roles for admins and editors, and revoke active team member access instantly.</p>
-      <span class="stat-cta">Manage Team &rarr;</span>
-    </a>
-  </div>
-
-</div>
 }
